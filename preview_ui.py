@@ -31,12 +31,12 @@ def main():
             shutil.copyfile(original, destination / target)
             icons[package] = target
     packages = [info["packageName"] for info in infos]
-    snapshot = "PIXEL_CLEAN_ICONS_V1\n" + "\n".join(packages) + "\n__OVERLAY_STATES__\n"
+    snapshot = "PIXEL_PERFECT_ICONS_V1\n" + "\n".join(packages) + "\n__OVERLAY_STATES__\n"
     snapshot += "\n".join(package + "\tactive" for package in packages if package in managed) + "\n"
     fixture = {"infos": infos, "snapshot": snapshot, "icons": icons}
     fixture_json = json.dumps(fixture, ensure_ascii=False).replace("<", "\\u003c")
     script = "const fixture = " + fixture_json + ";\n" + r'''
-window.PIXEL_CLEAN_ICONS_PREVIEW = true;
+window.PIXEL_PERFECT_ICONS_PREVIEW = true;
 window.PCI_CALLS = [];
 window.PCI_TRANSPORTS = [];
 window.ksu = {

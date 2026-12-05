@@ -2,7 +2,7 @@ export const PACKAGE = /^[A-Za-z][A-Za-z0-9_]*(?:\.[A-Za-z0-9_]+)+$/;
 
 export function parseSnapshot(text) {
   const lines = text.trim().split(/\r?\n/);
-  if (lines.shift() !== 'PIXEL_CLEAN_ICONS_V1') throw new Error('应用列表格式无效');
+  if (lines.shift() !== 'PIXEL_PERFECT_ICONS_V1') throw new Error('应用列表格式无效');
   const split = lines.indexOf('__OVERLAY_STATES__');
   if (split < 0) throw new Error('图标状态格式无效');
   const packages = [...new Set(lines.slice(0, split).filter(p => PACKAGE.test(p)))];

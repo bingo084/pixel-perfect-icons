@@ -7,7 +7,7 @@ const catalog = {
     { package: 'example.uninstalled', name: '已卸载', reason: '适配自适应图标' }],
   notes: { 'example.original': '当前版本的图标暂未适配。' },
 };
-const snapshot = parseSnapshot('PIXEL_CLEAN_ICONS_V1\nexample.replaced\nexample.original\nexample.replaced\n__OVERLAY_STATES__\nexample.replaced\tactive\n');
+const snapshot = parseSnapshot('PIXEL_PERFECT_ICONS_V1\nexample.replaced\nexample.original\nexample.replaced\n__OVERLAY_STATES__\nexample.replaced\tactive\n');
 const infos = [{ packageName: 'example.replaced', appLabel: '哔哩哔哩', userId: 0, uid: 10226 },
   { packageName: 'example.original', appLabel: '高德地图', userId: 0, uid: 10300 },
   { packageName: 'example.replaced', appLabel: '其他用户的名字', userId: 10, uid: 1010226 }];
@@ -54,20 +54,20 @@ test('a configured replacement that failed remains discoverable with its real st
 });
 
 test('backend failure codes are parsed without exposing raw shell output', () => {
-  const data = parseSnapshot('PIXEL_CLEAN_ICONS_V1\nexample.replaced\n__OVERLAY_STATES__\nexample.replaced\tinactive\tmapping-missing');
+  const data = parseSnapshot('PIXEL_PERFECT_ICONS_V1\nexample.replaced\n__OVERLAY_STATES__\nexample.replaced\tinactive\tmapping-missing');
   const app = makeApps(data, infos, catalog)[0];
   assert.equal(app.explanation, '当前应用的图标资源未匹配，可能需要更新适配。');
 });
 
 test('malformed snapshots fail instead of pretending there are no applications', () => {
-  for (const value of ['', 'other\n__OVERLAY_STATES__', 'PIXEL_CLEAN_ICONS_V1\nexample.app',
-    'PIXEL_CLEAN_ICONS_V1\n__OVERLAY_STATES__\nexample.app\tactive\tinjected']) {
+  for (const value of ['', 'other\n__OVERLAY_STATES__', 'PIXEL_PERFECT_ICONS_V1\nexample.app',
+    'PIXEL_PERFECT_ICONS_V1\n__OVERLAY_STATES__\nexample.app\tactive\tinjected']) {
     assert.throws(() => parseSnapshot(value));
   }
 });
 
 test('package input cannot become a shell command or an image URL', () => {
-  const data = parseSnapshot('PIXEL_CLEAN_ICONS_V1\nexample.app;rm\nhttps://example.com\n__OVERLAY_STATES__');
+  const data = parseSnapshot('PIXEL_PERFECT_ICONS_V1\nexample.app;rm\nhttps://example.com\n__OVERLAY_STATES__');
   assert.deepEqual(data.packages, []);
   for (const value of ['https://example.com/a.png', '../private.png', 'assets/a.svg', 'javascript:alert(1)']) {
     assert.equal(safeAsset(value), null);

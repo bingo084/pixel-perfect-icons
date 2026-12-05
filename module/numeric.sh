@@ -4,7 +4,7 @@ exec 2>&1
 MODDIR=${0%/*}
 MODE=${1:-check}
 REQUESTED=${2:-}
-STATEDIR=/data/adb/pixel-clean-icons
+STATEDIR=/data/adb/pixel-perfect-icons
 case "$MODE" in apply|check) ;; *) exit 2 ;; esac
 [ -s "$MODDIR/numeric-targets.tsv" ] || exit 0
 [ "$(id -u)" = 0 ] || exit 2
@@ -19,7 +19,7 @@ helper() {
 one() (
     package=$1 expected=$2 overlay=$3 seed=$4 target=$5 crc=$6 seed_overlay=$7 target_overlay=$8
     printf '%s\n' "$package" | grep -Eq '^[A-Za-z][A-Za-z0-9_]*(\.[A-Za-z0-9_]+)+$' || exit 2
-    [ "$overlay" = "local.pixelcleanicons.$(printf '%s' "$package" | tr '[:upper:].' '[:lower:]_')" ] || exit 2
+    [ "$overlay" = "local.pixelperfecticons.$(printf '%s' "$package" | tr '[:upper:].' '[:lower:]_')" ] || exit 2
     for resource in "$seed" "$target" "$seed_overlay" "$target_overlay"; do
         printf '%s\n' "$resource" | grep -Eq '^0x7f[0-9a-f]{6}$' || exit 2
     done
@@ -54,11 +54,11 @@ one() (
         exit 0
     fi
     # Remove only abandoned temporaries in this module's reserved per-overlay prefix.
-    for stale in "/data/resource-cache/.pixel-clean-icons-map-$overlay."*; do
+    for stale in "/data/resource-cache/.pixel-perfect-icons-map-$overlay."*; do
         [ -f "$stale" ] && [ ! -L "$stale" ] || continue
         rm -f "$stale" || exit 1
     done
-    temporary=$(mktemp "/data/resource-cache/.pixel-clean-icons-map-$overlay.XXXXXX") || exit 1
+    temporary=$(mktemp "/data/resource-cache/.pixel-perfect-icons-map-$overlay.XXXXXX") || exit 1
     trap 'rm -f "$temporary"' 0
     cp -p "$idmap" "$temporary" || exit 1
     helper patch "$idmap" "$temporary" "$seed" "$target" "$base" "$overlay_apk" "$crc" "$seed_overlay" "$target_overlay" || exit 1

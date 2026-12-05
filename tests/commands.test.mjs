@@ -29,7 +29,7 @@ test('dispatches only fixed arguments, collects streams, and cleans up after com
   const result = await runModuleCommand('clear-cache', fixture);
   assert.deepEqual(result, { errno: 0, stdout: 'first line\nsecond line\n', stderr: 'diagnostic\n' });
   assert.equal(fixture.calls.length, 1);
-  assert.deepEqual(fixture.calls[0].args, ['/data/adb/modules/pixel-clean-icons/ui.sh', 'clear-cache']);
+  assert.deepEqual(fixture.calls[0].args, ['/data/adb/modules/pixel-perfect-icons/ui.sh', 'clear-cache']);
   assert.equal(fixture.calls[0].command, 'sh');
   assert.deepEqual(fixture.calls[0].options, {});
   fixture.cleanup();
@@ -86,7 +86,7 @@ test('legacy managers use the fixed exec fallback', async () => {
     calls.push(command); return Promise.resolve({ errno: 0, stdout: 'snapshot', stderr: '' });
   } });
   assert.equal(result.stdout, 'snapshot');
-  assert.deepEqual(calls, ['sh /data/adb/modules/pixel-clean-icons/ui.sh snapshot']);
+  assert.deepEqual(calls, ['sh /data/adb/modules/pixel-perfect-icons/ui.sh snapshot']);
 });
 
 test('unbounded output is rejected without submitting another command', async () => {

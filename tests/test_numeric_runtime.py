@@ -24,9 +24,9 @@ class NumericLauncherCheckTests(unittest.TestCase):
             (module / 'numeric.sh').write_text(script)
             (module / 'numeric-icons.jar').touch()
             (module / 'numeric-targets.tsv').write_text(
-                'example.app\t42\tlocal.pixelcleanicons.example_app\t0x7f080001\t0x7f080002\t12345678\t0x7f010005\t0x7f010004\n')
-            (cache / 'system_ext@overlay@local.pixelcleanicons.example_app.apk@idmap').touch()
-            (overlay / 'local.pixelcleanicons.example_app.apk').touch()
+                'example.app\t42\tlocal.pixelperfecticons.example_app\t0x7f080001\t0x7f080002\t12345678\t0x7f010005\t0x7f010004\n')
+            (cache / 'system_ext@overlay@local.pixelperfecticons.example_app.apk@idmap').touch()
+            (overlay / 'local.pixelperfecticons.example_app.apk').touch()
             (apps / 'base.apk').touch()
             bodies = {
                 'id': 'echo 0',

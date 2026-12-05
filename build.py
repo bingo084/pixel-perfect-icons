@@ -19,11 +19,10 @@ from cleanicons.artwork import bitmap_background, bitmap_source, bootstrap_sourc
 
 ROOT = Path(__file__).resolve().parent
 ANDROID = "http://schemas.android.com/apk/res/android"
-VERSION = "0.3.11"
-VERSION_CODE = 311
-# Keep the installed identity so renamed releases update the existing module.
-MODULE_ID = "pixel-clean-icons"
-ARCHIVE_NAME = "pixel-perfect-icons"
+VERSION = "0.3.14"
+VERSION_CODE = 314
+MODULE_ID = "pixel-perfect-icons"
+ARCHIVE_NAME = MODULE_ID
 DISPLAY_NAME = "Pixel Perfect Icons"
 ET.register_namespace("android", ANDROID)
 
@@ -49,12 +48,12 @@ def signing_environment():
         fd = os.open(password_file, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
         with os.fdopen(fd, "w") as stream:
             stream.write(secrets.token_urlsafe(40))
-    env = dict(os.environ, CLEAN_ICONS_STORE_PASS=password_file.read_text())
+    env = dict(os.environ, PERFECT_ICONS_STORE_PASS=password_file.read_text())
     key = folder / "overlay.p12"
     if not key.exists():
         run("keytool", "-genkeypair", "-keystore", key, "-storetype", "PKCS12", "-storepass:env",
-            "CLEAN_ICONS_STORE_PASS", "-alias", "overlay", "-keyalg", "RSA", "-keysize", "3072",
-            "-validity", "10000", "-dname", "CN=Pixel Clean Icons Local Build", env=env)
+            "PERFECT_ICONS_STORE_PASS", "-alias", "overlay", "-keyalg", "RSA", "-keysize", "3072",
+            "-validity", "10000", "-dname", f"CN={DISPLAY_NAME} Local Build", env=env)
         key.chmod(0o600)
     return key, env
 
@@ -84,7 +83,7 @@ def build_overlay(app, target, tools, framework, key, env):
     if target.exists():
         shutil.rmtree(target)
     target.mkdir(parents=True, exist_ok=True)
-    overlay_id = "local.pixelcleanicons." + app["package"].lower().replace(".", "_")
+    overlay_id = "local.pixelperfecticons." + app["package"].lower().replace(".", "_")
     manifest = ET.Element("manifest", {"package": overlay_id, f"{{{ANDROID}}}versionCode": str(VERSION_CODE),
                                            f"{{{ANDROID}}}versionName": VERSION})
     # A high APK minSdk collapses v26 configurations to their unversioned forms.
@@ -188,7 +187,7 @@ def build_overlay(app, target, tools, framework, key, env):
         "--no-auto-version", "--no-resource-deduping", "--no-resource-removal", "-o", unsigned, compiled)
     run(tools / "zipalign", "-p", "-f", "4", unsigned, aligned)
     run(tools / "apksigner", "sign", "--ks", key, "--ks-key-alias", "overlay", "--ks-pass",
-        "env:CLEAN_ICONS_STORE_PASS", "--v1-signing-enabled", "false", "--v2-signing-enabled", "true",
+        "env:PERFECT_ICONS_STORE_PASS", "--v1-signing-enabled", "false", "--v2-signing-enabled", "true",
         "--v3-signing-enabled", "true", "--out", signed, aligned, env=env)
     run(tools / "apksigner", "verify", "--verbose", signed)
     run(tools / "zipalign", "-c", "4", signed)

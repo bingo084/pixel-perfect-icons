@@ -5,7 +5,7 @@ MODDIR=${0%/*}
 MODE=${1:-manual}
 LAUNCHER=com.google.android.apps.nexuslauncher
 DBDIR=/data/user/0/com.google.android.apps.nexuslauncher/databases
-STATEDIR=/data/adb/pixel-clean-icons
+STATEDIR=/data/adb/pixel-perfect-icons
 
 case "$MODE" in manual|auto) ;; *) echo 'Usage: refresh.sh manual|auto'; exit 1 ;; esac
 if [ "$MODE" = auto ] && [ ! -f "$MODDIR/.refresh-pending" ]; then
@@ -54,20 +54,24 @@ fi
 : > "$STATEDIR/last-refresh.log"
 log() { printf '%s %s\n' "$(date '+%Y-%m-%d %H:%M:%S')" "$*" | tee -a "$STATEDIR/last-refresh.log"; }
 log "Starting icon cache refresh: $MODE"
-if [ -s "$MODDIR/numeric-targets.tsv" ] && ! sh "$MODDIR/numeric.sh" apply; then
-    log 'Numeric mappings are not ready. Cache unchanged; refresh remains pending.'
-    exit 1
-fi
-if check=$(sh "$MODDIR/check.sh" 2>&1); then
-    check_ok=true
-else
-    check_ok=false
-fi
-printf '%s\n' "$check" | tail -c 32768 > "$STATEDIR/last-check.log"
-if [ "$check_ok" != true ]; then
-    printf '%s\n' "$check"
-    log 'Overlays are not ready. Cache unchanged; refresh remains pending.'
-    exit 1
+# The install/update job verifies mappings before invalidating old icons.
+# Manual clearing is a fast path; WebUI status is checked separately.
+if [ "$MODE" = auto ]; then
+    if [ -s "$MODDIR/numeric-targets.tsv" ] && ! sh "$MODDIR/numeric.sh" apply; then
+        log 'Numeric mappings are not ready. Cache unchanged; refresh remains pending.'
+        exit 1
+    fi
+    if check=$(sh "$MODDIR/check.sh" 2>&1); then
+        check_ok=true
+    else
+        check_ok=false
+    fi
+    printf '%s\n' "$check" | tail -c 32768 > "$STATEDIR/last-check.log"
+    if [ "$check_ok" != true ]; then
+        printf '%s\n' "$check"
+        log 'Overlays are not ready. Cache unchanged; refresh remains pending.'
+        exit 1
+    fi
 fi
 
 # Fixed allowlist: none of the launcher*.db layout databases can match.

@@ -41,12 +41,12 @@ exit {query_exit}""",
     def test_only_launcher_packages_are_returned_deduplicated(self):
         result = self.snapshot()
         self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertEqual(result.stdout, "PIXEL_CLEAN_ICONS_V1\ncom.system.launcher\nexample.app\n__OVERLAY_STATES__\nexample.app\tinactive\n")
+        self.assertEqual(result.stdout, "PIXEL_PERFECT_ICONS_V1\ncom.system.launcher\nexample.app\n__OVERLAY_STATES__\nexample.app\tinactive\n")
 
     def test_query_failure_is_not_an_empty_success(self):
         result = self.snapshot(query_exit=1)
         self.assertNotEqual(result.returncode, 0)
-        self.assertNotIn("PIXEL_CLEAN_ICONS_V1", result.stdout)
+        self.assertNotIn("PIXEL_PERFECT_ICONS_V1", result.stdout)
 
     def test_other_android_users_are_rejected(self):
         result = self.snapshot(user="10")
@@ -65,6 +65,7 @@ class WebPackageTests(unittest.TestCase):
         if not path.exists():
             self.skipTest("Build the module first")
         with zipfile.ZipFile(path) as archive:
+            self.assertIn("id=pixel-perfect-icons", archive.read("module.prop").decode().splitlines())
             self.assertNotIn("action.sh", archive.namelist())
             catalog = json.loads(archive.read("webroot/catalog.json"))
             targets = json.loads((ROOT / "targets.json").read_text())["apps"]
@@ -93,7 +94,7 @@ class WebPackageTests(unittest.TestCase):
             self.assertIn("webroot/commands.mjs", archive.namelist())
             self.assertIn("numeric-icons.jar", archive.namelist())
             self.assertIn("numeric.sh", archive.namelist())
-            self.assertIn("com.taobao.idlefish\t529\tlocal.pixelcleanicons.com_taobao_idlefish\t0x7f08021e\t0x7f0807a6", archive.read("numeric-targets.tsv").decode())
+            self.assertIn("com.taobao.idlefish\t529\tlocal.pixelperfecticons.com_taobao_idlefish\t0x7f08021e\t0x7f0807a6", archive.read("numeric-targets.tsv").decode())
             self.assertIn("capture-originals.sh", archive.namelist())
 
     def test_unadapted_reasons_are_documented_instead_of_shipped_as_ui_notes(self):

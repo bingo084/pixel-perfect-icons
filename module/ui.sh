@@ -9,7 +9,7 @@ case "${1:-}" in
             -a android.intent.action.MAIN -c android.intent.category.LAUNCHER 2>&1) || {
             printf '%s\n' "$activities" >&2; exit 1;
         }
-        printf 'PIXEL_CLEAN_ICONS_V1\n'
+        printf 'PIXEL_PERFECT_ICONS_V1\n'
         printf '%s\n' "$activities" | sed -n 's@^\([A-Za-z][A-Za-z0-9_]*\(\.[A-Za-z0-9_][A-Za-z0-9_]*\)*\)/[^ ][^ ]*$@\1@p' | sort -u
         printf '__OVERLAY_STATES__\n'
         sh "$MODDIR/check.sh" --tsv || :

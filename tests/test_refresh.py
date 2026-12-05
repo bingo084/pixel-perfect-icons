@@ -25,7 +25,7 @@ class RefreshTests(unittest.TestCase):
             shutil.copyfile(ROOT / "module" / name, self.module / name)
         script = (ROOT / "module/refresh.sh").read_text()
         script = script.replace("DBDIR=/data/user/0/com.google.android.apps.nexuslauncher/databases", f"DBDIR={self.db}")
-        script = script.replace("STATEDIR=/data/adb/pixel-clean-icons", f"STATEDIR={self.state}")
+        script = script.replace("STATEDIR=/data/adb/pixel-perfect-icons", f"STATEDIR={self.state}")
         (self.module / "refresh.sh").write_text(script)
         (self.module / "check.sh").write_text('printf "RESOURCE_CHECK\\n"; exit "${CHECK_EXIT:-0}"\n')
         self.pending = self.module / ".refresh-pending"
@@ -73,7 +73,7 @@ esac''')
         for name in ["launcher.db", "launcher_5_by_6.db", "widgetpreviews.db", "app_icons.db-extra"]:
             self.assertEqual((self.db / name).read_text(), "original:" + name)
         self.assertFalse(self.pending.exists())
-        self.assertEqual({p.name for p in self.state.iterdir()}, {"refresh.lock", "last-refresh.log", "last-check.log"})
+        self.assertEqual({p.name for p in self.state.iterdir()}, {"refresh.lock", "last-refresh.log"})
 
     def test_auto_waits_for_unlock_and_runs_only_once(self):
         first = self.run_script("boot-completed.sh", LOCKED="1")
@@ -94,7 +94,7 @@ esac''')
     def test_numeric_mapping_failure_keeps_cache_and_pending_flag(self):
         (self.module / "numeric-targets.tsv").write_text("example.app\n")
         (self.module / "numeric.sh").write_text("echo 'Unsupported idmap format'; exit 1\n")
-        result = self.run_script()
+        result = self.run_script(mode="auto")
         self.assertNotEqual(result.returncode, 0)
         self.assert_cache_unchanged()
         self.assertEqual(self.events(), [])
@@ -128,7 +128,7 @@ esac''')
         self.assertEqual(self.events(), [])
 
     def test_failed_resource_check_leaves_pending_and_cache_untouched(self):
-        result = self.run_script(CHECK_EXIT="1")
+        result = self.run_script(mode="auto", CHECK_EXIT="1")
         self.assertNotEqual(result.returncode, 0)
         self.assert_cache_unchanged()
         self.assertEqual(self.events(), [])
@@ -176,7 +176,7 @@ esac''')
 
     def test_diagnostic_log_is_bounded(self):
         (self.module / "check.sh").write_text("head -c 70000 /dev/zero; exit 1\n")
-        result = self.run_script()
+        result = self.run_script(mode="auto")
         self.assertNotEqual(result.returncode, 0)
         self.assertLessEqual((self.state / "last-check.log").stat().st_size, 32768)
         self.assert_cache_unchanged()

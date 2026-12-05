@@ -19,7 +19,8 @@
   },
   "com.tencent.mobileqq": {
     "resource_reader": "binary-bitmaps",
-    "roots": ["drawable/icon"]
+    "roots": ["drawable/icon"],
+    "foreground_scale": 0.9
   },
   "com.hpbr.bosszhipin": {
     "foreground_scale": 0.9

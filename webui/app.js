@@ -4,7 +4,7 @@ import { runModuleCommand } from './commands.mjs';
 
 const $ = selector => document.querySelector(selector);
 const bridge = typeof window.ksu?.exec === 'function';
-const preview = window.PIXEL_CLEAN_ICONS_PREVIEW === true;
+const preview = window.PIXEL_PERFECT_ICONS_PREVIEW === true;
 let apps = [];
 let filter = 'replaced';
 let busy = false;
@@ -16,9 +16,9 @@ for (let i = 0; i < 5; i++) {
   $('#app-list').append(skeleton);
 }
 
-function icon(src, name) {
+function icon(src, name, systemRendered = false) {
   const holder = document.createElement('span');
-  holder.className = 'icon';
+  holder.className = `icon ${systemRendered ? 'icon-system' : 'icon-preview'}`;
   const fallback = () => {
     const mark = document.createElement('span');
     mark.className = 'icon-fallback';
@@ -79,7 +79,7 @@ function row(app) {
   arrow.className = 'arrow';
   arrow.textContent = app.managed ? '→' : '';
   arrow.setAttribute('aria-hidden', 'true');
-  const before = icon(app.managed ? app.before : app.icon, `${app.name}${app.managed ? '原图' : '当前图标'}`);
+  const before = icon(app.managed ? app.before : app.icon, `${app.name}${app.managed ? '原图' : '当前图标'}`, !app.managed && !preview);
   let after;
   if (app.managed) {
     after = icon(app.after, `${app.name}替换后`);

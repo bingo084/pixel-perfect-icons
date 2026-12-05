@@ -4,6 +4,16 @@ SKIPMOUNT=false
 [ "$KSU" = true ] || abort "This build is for KernelSU."
 [ "$(getprop ro.product.device)" = komodo ] || abort "This build is for Pixel 9 Pro XL (komodo)."
 [ "$(getprop ro.build.version.sdk)" = 37 ] || abort "This build is for Android 17 / API 37."
+
+legacy=/data/adb/modules/pixel-clean-icons
+legacy_update=/data/adb/modules_update/pixel-clean-icons
+if [ -e "$legacy_update" ] || [ -L "$legacy_update" ]; then
+    abort "A pixel-clean-icons install or update is pending. Reboot and resolve the old module before installing this version."
+fi
+if [ -e "$legacy" ] && [ ! -f "$legacy/remove" ]; then
+    abort "Mark the old Pixel Perfect Icons module (pixel-clean-icons) for uninstall in KernelSU before installing this version."
+fi
+
 [ ! -f /system_ext/overlay/config/config.xml ] || abort "Existing system_ext overlay configuration needs review."
 
 ui_print "Pixel Perfect Icons: checking installed app versions..."

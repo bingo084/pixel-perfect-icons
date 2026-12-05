@@ -12,6 +12,7 @@
   --green-soft: #edf7f1;
   --error: #a94545;
   --shadow: 0 8px 28px #26366205;
+  --icon-preview-shadow: drop-shadow(0 0 .35px #18203030) drop-shadow(0 1px 1px #18203024);
   font-family: system-ui, -apple-system, "Noto Sans CJK SC", sans-serif;
   -webkit-tap-highlight-color: transparent;
 }
@@ -56,6 +57,8 @@ input:focus-visible { outline: 0; }
 .comparison { display: flex; align-items: center; justify-content: space-between; width: 135px; flex: 0 0 135px; gap: 9px; }
 .icon { width: 53px; height: 53px; flex: 0 0 53px; display: grid; place-items: center; }
 .icon img { display: block; width: 100%; height: 100%; object-fit: contain; }
+/* System bitmaps include the icon loader's padding and shadow already. */
+.icon-preview img { width: 92%; height: 92%; filter: var(--icon-preview-shadow); }
 .icon-fallback { width: 100%; height: 100%; display: grid; place-items: center; border-radius: 50%; background: var(--soft); color: var(--muted); font-size: 22px; }
 .arrow { flex: 0 0 11px; width: 11px; text-align: center; color: #b1bbce; font-size: 14px; }
 .icon-empty { border: 1px dashed var(--line); border-radius: 50%; color: var(--muted); font-size: 20px; }
@@ -96,7 +99,7 @@ dialog p { color: var(--muted); line-height: 1.8; font-size: 14px; margin-bottom
   .actions { padding-left: 16px; padding-right: 16px; }
 }
 @media (prefers-color-scheme: dark) {
-  :root { --bg: #141820; --surface: #1d232e; --ink: #e7ebf5; --muted: #939eb3; --line: #2c3442; --soft: #252d3b; --accent: #a7b6ff; --accent-soft: #2e3856; --green: #8ec4a7; --green-soft: #24372f; --error: #e2a1a1; }
+  :root { --bg: #141820; --surface: #1d232e; --ink: #e7ebf5; --muted: #939eb3; --line: #2c3442; --soft: #252d3b; --accent: #a7b6ff; --accent-soft: #2e3856; --green: #8ec4a7; --green-soft: #24372f; --error: #e2a1a1; --icon-preview-shadow: drop-shadow(0 0 .35px #0006) drop-shadow(0 1px 1px #0004); }
   .primary-button { background: #8fa5ff; color: #16203e; }
 }
 @media (prefers-reduced-motion: reduce) { .skeleton, .cache-spinner { animation: none; } }
