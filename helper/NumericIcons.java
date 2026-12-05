@@ -49,7 +49,7 @@ public final class NumericIcons {
         }
     }
 
-    private static Mapping read(String path, int seed, int target, String base, String overlay, String expectedCrc,
+    private static Mapping read(String path, int seed, int target, String base, String overlay,
                                 int seedOverlay, int targetOverlay) throws Exception {
         require((seedOverlay >>> 24) == 0x7f && (targetOverlay >>> 24) == 0x7f, "Invalid reviewed overlay IDs");
         File file = new File(path);
@@ -58,11 +58,7 @@ public final class NumericIcons {
         result.bytes = Files.readAllBytes(file.toPath());
         ByteBuffer data = ByteBuffer.wrap(result.bytes).order(ByteOrder.LITTLE_ENDIAN);
         require(word(data) == 0x504d4449 && word(data) == 11, "Unsupported idmap format; v11 required");
-        int baseCrc = apkCrc(base);
-        require(expectedCrc.equals("-") || (expectedCrc.matches("[0-9a-f]{8}") &&
-                Integer.parseUnsignedInt(expectedCrc, 16) == baseCrc),
-                "Target APK differs from the reviewed scan");
-        require(word(data) == baseCrc, "Target APK CRC changed");
+        require(word(data) == apkCrc(base), "Target APK CRC changed");
         require(word(data) == apkCrc(overlay), "Overlay APK CRC changed");
         require(word(data) == 3 && word(data) == 1, "Unexpected idmap policies");
         require(string(data).equals(base), "Target APK path differs");
@@ -88,28 +84,61 @@ public final class NumericIcons {
         return result;
     }
 
-    private static void checkResource(String idmap, int target, String base, String overlay, String[] args, int splitStart)
+    private static Object resources(Object assets) throws Exception {
+        Class<?> resourcesClass = Class.forName("android.content.res.Resources");
+        Class<?> assetsClass = Class.forName("android.content.res.AssetManager");
+        Class<?> metricsClass = Class.forName("android.util.DisplayMetrics");
+        Class<?> configClass = Class.forName("android.content.res.Configuration");
+        Object system = resourcesClass.getMethod("getSystem").invoke(null);
+        Object metrics = resourcesClass.getMethod("getDisplayMetrics").invoke(system);
+        Object config = resourcesClass.getMethod("getConfiguration").invoke(system);
+        return resourcesClass.getConstructor(assetsClass, metricsClass, configClass).newInstance(assets, metrics, config);
+    }
+
+    private static Object renderLayer(Object layer) throws Exception {
+        Class<?> drawable = Class.forName("android.graphics.drawable.Drawable");
+        Class<?> bitmap = Class.forName("android.graphics.Bitmap");
+        Class<?> canvas = Class.forName("android.graphics.Canvas");
+        Class<?> config = Class.forName("android.graphics.Bitmap$Config");
+        int size = 144;
+        Object image = bitmap.getMethod("createBitmap", int.class, int.class, config)
+                .invoke(null, size, size, config.getField("ARGB_8888").get(null));
+        drawable.getMethod("setBounds", int.class, int.class, int.class, int.class).invoke(layer, 0, 0, size, size);
+        drawable.getMethod("draw", canvas).invoke(layer, canvas.getConstructor(bitmap).newInstance(image));
+        return image;
+    }
+
+    private static void checkColor(Object original, Object replacement) throws Exception {
+        Class<?> adaptive = Class.forName("android.graphics.drawable.AdaptiveIconDrawable");
+        require(adaptive.isInstance(original), "Original icon is no longer adaptive");
+        Class<?> bitmap = Class.forName("android.graphics.Bitmap");
+        for (String layer : new String[] {"getBackground", "getForeground"}) {
+            java.lang.reflect.Method getLayer = adaptive.getMethod(layer);
+            Object before = renderLayer(getLayer.invoke(original));
+            Object after = renderLayer(getLayer.invoke(replacement));
+            require((Boolean)bitmap.getMethod("sameAs", bitmap).invoke(before, after),
+                    "Original launcher color layers changed");
+        }
+    }
+
+    private static void checkResource(String idmap, int target, String base, String overlay, boolean preserveColor, String[] args)
             throws Exception {
         Class<?> apkClass = Class.forName("android.content.res.ApkAssets");
         Class<?> builderClass = Class.forName("android.content.res.AssetManager$Builder");
         Class<?> assetsClass = Class.forName("android.content.res.AssetManager");
         Class<?> resourcesClass = Class.forName("android.content.res.Resources");
-        Class<?> metricsClass = Class.forName("android.util.DisplayMetrics");
-        Class<?> configClass = Class.forName("android.content.res.Configuration");
         Class<?> valueClass = Class.forName("android.util.TypedValue");
         Object builder = builderClass.getConstructor().newInstance();
         java.lang.reflect.Method add = builderClass.getMethod("addApkAssets", apkClass);
         java.lang.reflect.Method load = apkClass.getMethod("loadFromPath", String.class);
         add.invoke(builder, load.invoke(null, base));
-        for (int i = splitStart; i < args.length; i++) add.invoke(builder, load.invoke(null, args[i]));
-        add.invoke(builder, apkClass.getMethod("loadOverlayFromPath", String.class, int.class).invoke(null, idmap, 0));
-        Object assets = builderClass.getMethod("build").invoke(builder);
+        for (int i = 9; i < args.length; i++) add.invoke(builder, load.invoke(null, args[i]));
+        Object originalAssets = preserveColor ? builderClass.getMethod("build").invoke(builder) : null;
+        Object assets = null;
         try {
-            Object system = resourcesClass.getMethod("getSystem").invoke(null);
-            Object metrics = resourcesClass.getMethod("getDisplayMetrics").invoke(system);
-            Object config = resourcesClass.getMethod("getConfiguration").invoke(system);
-            Object resources = resourcesClass.getConstructor(assetsClass, metricsClass, configClass)
-                    .newInstance(assets, metrics, config);
+            add.invoke(builder, apkClass.getMethod("loadOverlayFromPath", String.class, int.class).invoke(null, idmap, 0));
+            assets = builderClass.getMethod("build").invoke(builder);
+            Object resources = resources(assets);
             Object value = valueClass.getConstructor().newInstance();
             resourcesClass.getMethod("getValue", int.class, valueClass, boolean.class).invoke(resources, target, value, true);
             Object selected = valueClass.getField("string").get(value);
@@ -119,11 +148,16 @@ public final class NumericIcons {
             require(cookie > 0 && cookie <= Array.getLength(loaded), "Invalid selected asset cookie");
             String selectedApk = (String)apkClass.getMethod("getAssetPath").invoke(Array.get(loaded, cookie - 1));
             require(overlay.equals(selectedApk), "Icon is not from this overlay");
-            Object drawable = resourcesClass.getMethod("getDrawable", int.class).invoke(resources, target);
+            java.lang.reflect.Method getDrawable = resourcesClass.getMethod("getDrawable", int.class);
+            Object drawable = getDrawable.invoke(resources, target);
             require(drawable.getClass().getName().equals("android.graphics.drawable.AdaptiveIconDrawable"),
                     "Selected icon is not adaptive");
+            if (preserveColor) {
+                checkColor(getDrawable.invoke(resources(originalAssets), target), drawable);
+            }
         } finally {
-            assetsClass.getMethod("close").invoke(assets);
+            if (assets != null) assetsClass.getMethod("close").invoke(assets);
+            if (originalAssets != null) assetsClass.getMethod("close").invoke(originalAssets);
         }
     }
 
@@ -131,28 +165,29 @@ public final class NumericIcons {
         try {
             require(args.length >= 9, "Invalid helper arguments");
             if (args[0].equals("patch")) {
-                require(args.length == 10, "Invalid patch arguments");
+                require(args.length == 9, "Invalid patch arguments");
                 int seed = Integer.decode(args[3]);
                 int target = Integer.decode(args[4]);
-                int seedOverlay = Integer.decode(args[8]);
-                int targetOverlay = Integer.decode(args[9]);
-                Mapping mapping = read(args[1], seed, target, args[5], args[6], args[7], seedOverlay, targetOverlay);
+                int seedOverlay = Integer.decode(args[7]);
+                int targetOverlay = Integer.decode(args[8]);
+                Mapping mapping = read(args[1], seed, target, args[5], args[6], seedOverlay, targetOverlay);
                 ByteBuffer data = ByteBuffer.wrap(mapping.bytes).order(ByteOrder.LITTLE_ENDIAN);
                 data.putInt(mapping.targetOffset, target);
                 data.putInt(mapping.reverseOffset, target);
                 data.putInt(mapping.overlayOffset, targetOverlay);
                 data.putInt(mapping.reverseOverlayOffset, targetOverlay);
                 Files.write(new File(args[2]).toPath(), mapping.bytes);
-                read(args[2], seed, target, args[5], args[6], args[7], seedOverlay, targetOverlay);
+                read(args[2], seed, target, args[5], args[6], seedOverlay, targetOverlay);
                 System.out.println("Mapping prepared for " + args[4]);
             } else if (args[0].equals("check")) {
                 int seed = Integer.decode(args[2]);
                 int target = Integer.decode(args[3]);
-                int seedOverlay = Integer.decode(args[7]);
-                int targetOverlay = Integer.decode(args[8]);
-                Mapping mapping = read(args[1], seed, target, args[4], args[5], args[6], seedOverlay, targetOverlay);
+                int seedOverlay = Integer.decode(args[6]);
+                int targetOverlay = Integer.decode(args[7]);
+                require(args[8].equals("true") || args[8].equals("false"), "Invalid color preservation flag");
+                Mapping mapping = read(args[1], seed, target, args[4], args[5], seedOverlay, targetOverlay);
                 require(mapping.target == target && mapping.overlay == targetOverlay, "Launcher resource ID is not mapped");
-                checkResource(args[1], target, args[4], args[5], args, 9);
+                checkResource(args[1], target, args[4], args[5], Boolean.parseBoolean(args[8]), args);
                 System.out.println("Selected adaptive icon for " + args[3]);
             } else {
                 throw new IllegalArgumentException("Unknown helper operation");

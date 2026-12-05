@@ -1,6 +1,6 @@
 #!/system/bin/sh
 # Restore the reviewed numeric mappings after PackageManager prepares its idmaps.
-# Icon-cache clearing still happens only after installation/update.
+# A newly repaired mapping can also request an icon-cache refresh.
 MODDIR=${0%/*}
 [ ! -f "$MODDIR/disable" ] && [ ! -f "$MODDIR/remove" ] || exit 0
 mapping_ready=true

@@ -118,9 +118,6 @@ def main():
                                   "configs": sorted({v["config"] for v in resource["values"]})}]
             reviewed["mapping_mode"] = "numeric-idmap-v11"
             reviewed["numeric_target_apk"] = numeric["apk"]
-            if variants := override.get("numeric_variants"):
-                reviewed["numeric_variants"] = [variant for variant in variants
-                                                if variant["version_code"] != app["version_code"]]
             if aliases := override.get("named_launcher_aliases"):
                 reviewed["named_launcher_aliases"] = []
                 for name in aliases:
@@ -130,11 +127,6 @@ def main():
                     rid = matching[0]
                     configs = sorted({value["config"] for value in table[rid]["values"]})
                     reviewed["named_launcher_aliases"].append({"id": rid, "name": name, "configs": configs})
-            if override.get("numeric_auto"):
-                reviewed["numeric_auto"] = True
-            else:
-                with zipfile.ZipFile(folder / "base.apk") as base:
-                    reviewed["numeric_target_crc"] = f'{base.getinfo("AndroidManifest.xml").CRC ^ base.getinfo("resources.arsc").CRC:08x}'
         if original_preview:
             reviewed["original_preview"] = original_preview
         if bootstrap_artwork:

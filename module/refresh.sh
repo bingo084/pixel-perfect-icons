@@ -56,7 +56,7 @@ logfile="$STATEDIR/$LOGNAME"
 log() { printf '%s %s\n' "$(date '+%Y-%m-%d %H:%M:%S')" "$*" | tee -a "$logfile"; }
 log "Starting icon cache refresh: $MODE"
 # The install/update job checks for at least one working overlay before invalidating old icons.
-# Manual clearing only updates on-device mappings that can follow app updates.
+# Manual clearing repairs numeric mappings before rebuilding the launcher cache.
 if [ "$MODE" = auto ]; then
     # Reuse the boot-time result. Retry after unlock only if that attempt failed.
     if [ "$MAPPING_READY" != true ] && [ -s "$MODDIR/numeric-targets.tsv" ]; then
@@ -73,11 +73,9 @@ if [ "$MODE" = auto ]; then
         exit 1
     fi
 elif [ -s "$MODDIR/numeric-targets.tsv" ]; then
-    for package in $(awk -F '\t' 'NF == 8 && $2 == "*" && $6 == "-" { print $1 }' "$MODDIR/numeric-targets.tsv"); do
-        if ! mapping=$(sh "$MODDIR/numeric.sh" apply "$package" 2>&1); then
-            printf '%s\n' "$mapping" | tail -c 4096 | tee -a "$logfile"
-        fi
-    done
+    if ! mapping=$(sh "$MODDIR/numeric.sh" apply 2>&1); then
+        printf '%s\n' "$mapping" | tail -c 4096 | tee -a "$logfile"
+    fi
 fi
 
 # Fixed allowlist: none of the launcher*.db layout databases can match.

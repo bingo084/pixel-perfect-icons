@@ -108,7 +108,8 @@ class WebPackageTests(unittest.TestCase):
             self.assertIn("webroot/commands.mjs", archive.namelist())
             self.assertIn("numeric-icons.jar", archive.namelist())
             self.assertIn("numeric.sh", archive.namelist())
-            self.assertIn("com.taobao.idlefish\t529\tlocal.pixelperfecticons.com_taobao_idlefish\t0x7f08021e\t0x7f0807a6", archive.read("numeric-targets.tsv").decode())
+            self.assertIn("com.taobao.idlefish\tlocal.pixelperfecticons.com_taobao_idlefish\tdrawable/appicon_skin_default_badge\t",
+                          archive.read("numeric-targets.tsv").decode())
             self.assertIn("capture-originals.sh", archive.namelist())
 
     def test_unadapted_reasons_are_documented_instead_of_shipped_as_ui_notes(self):

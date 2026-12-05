@@ -20,8 +20,8 @@ from cleanicons.artwork import bitmap_background, bitmap_source, bootstrap_sourc
 
 ROOT = Path(__file__).resolve().parent
 ANDROID = "http://schemas.android.com/apk/res/android"
-VERSION = "0.4.16"
-VERSION_CODE = 416
+VERSION = "0.4.17"
+VERSION_CODE = 417
 MODULE_ID = "pixel-perfect-icons"
 ARCHIVE_NAME = MODULE_ID
 DISPLAY_NAME = "Pixel Perfect Icons"
@@ -319,30 +319,9 @@ def main():
             seed_name = "drawable/clean_seed" if app.get("bootstrap_artwork") else "drawable/clean_icon"
             seed_id = next(rid[1:] for rid, value in table.items() if value["name"] == seed_name)
             icon_id = next(rid[1:] for rid, value in table.items() if value["name"] == "drawable/clean_icon")
-            if app.get("numeric_auto"):
-                if seed_id != icon_id:
-                    raise ValueError("Automatic numeric mapping requires a launcher seed: " + app["package"])
-                numeric.append("\t".join([app["package"], "*", overlay_id, app["seed_roots"][0]["name"],
-                                          "-", "-", seed_id, icon_id]))
-                variants = []
-            else:
-                variants = [{
-                    "version_code": app["version_code"],
-                    "seed_id": app["seed_roots"][0]["id"],
-                    "target_id": app["roots"][0]["id"],
-                    "crc": app["numeric_target_crc"],
-                }, *app.get("numeric_variants", [])]
-            versions = set()
-            for variant in variants:
-                version = variant["version_code"]
-                seed, target, crc = variant["seed_id"], variant["target_id"], variant["crc"]
-                if (not re.fullmatch(r"[0-9]+", version) or version in versions
-                        or not all(re.fullmatch(r"@0x7f[0-9a-f]{6}", rid) for rid in (seed, target))
-                        or not re.fullmatch(r"[0-9a-f]{8}", crc)):
-                    raise ValueError("Invalid numeric mapping variant: " + app["package"])
-                versions.add(version)
-                numeric.append("\t".join([app["package"], version, overlay_id, seed[1:], target[1:],
-                                          crc, seed_id, icon_id]))
+            preserve_color = "true" if app.get("theme_only") else "false"
+            numeric.append("\t".join([app["package"], overlay_id, app["seed_roots"][0]["name"],
+                                      seed_id, icon_id, preserve_color]))
         if plan := app.get("original_preview"):
             if not re.fullmatch(r"(?:base|split_config\.[A-Za-z0-9_.-]+)\.apk", plan["apk"]):
                 raise ValueError("Unsafe original preview APK")

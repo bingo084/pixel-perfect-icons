@@ -262,8 +262,7 @@
         }
       ],
       "mapping_mode": "numeric-idmap-v11",
-      "numeric_target_apk": "base.apk",
-      "numeric_auto": true
+      "numeric_target_apk": "base.apk"
     },
     {
       "package": "com.taobao.idlefish",
@@ -296,7 +295,6 @@
       ],
       "mapping_mode": "numeric-idmap-v11",
       "numeric_target_apk": "split_config.xxhdpi.apk",
-      "numeric_target_crc": "c7590760",
       "named_launcher_aliases": [
         {
           "id": "@0x7f080223",
@@ -339,7 +337,6 @@
       ],
       "mapping_mode": "numeric-idmap-v11",
       "numeric_target_apk": "split_config.xxhdpi.apk",
-      "numeric_target_crc": "6049bfb8",
       "bootstrap_artwork": {
         "file": ".cache/device/cmb.pb/files/res/drawable/aboutbank_version_cmb_logo.webp",
         "sha256": "1b299f3d3adefd54b9b616af6154990c7ee071d978623a52bdedc71c2f35b22b",
@@ -381,7 +378,6 @@
       ],
       "mapping_mode": "numeric-idmap-v11",
       "numeric_target_apk": "split_config.xxhdpi.apk",
-      "numeric_target_crc": "03774ed9",
       "bootstrap_artwork": {
         "file": ".cache/device/com.autonavi.minimap/files/res/drawable-xxhdpi-v4/auth_logo.png",
         "sha256": "6e9215e4277fc3e655eaee2f838c818791a976f055250f865850c734b43aa305",

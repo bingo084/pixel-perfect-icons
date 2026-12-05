@@ -125,28 +125,29 @@ esac''')
         self.assertEqual(result.returncode, 0, result.stdout)
         self.assertEqual(self.events(), ["STOP", "HOME"])
 
-    def test_manual_refresh_skips_mapping_and_resource_checks(self):
+    def test_manual_refresh_continues_when_a_mapping_cannot_be_repaired(self):
         (self.module / "numeric-targets.tsv").write_text("example.app\n")
-        (self.module / "numeric.sh").write_text('echo MAPPING >> "$TEST_ROOT/events"; exit 1\n')
+        (self.module / "numeric.sh").write_text('echo MAPPING >> "$TEST_ROOT/events"; echo "Mapping unavailable"; exit 1\n')
         (self.module / "check.sh").write_text('echo CHECK >> "$TEST_ROOT/events"; exit 1\n')
         result = self.run_script("ui.sh", "clear-cache")
         self.assertEqual(result.returncode, 0, result.stdout)
-        self.assertEqual(self.events(), ["STOP", "HOME"])
+        self.assertEqual(self.events(), ["MAPPING", "STOP", "HOME"])
+        self.assertIn("Mapping unavailable", result.stdout)
         for name in CACHE_FILES:
             self.assertFalse((self.db / name).exists())
         self.assertFalse(self.pending.exists())
         self.assertFalse((self.state / "last-check.log").exists())
 
-    def test_manual_refresh_applies_only_automatic_mappings_before_stopping_home(self):
+    def test_manual_refresh_repairs_all_numeric_mappings_before_stopping_home(self):
         (self.module / "numeric-targets.tsv").write_text(
-            "example.old\t23\toverlay\tseed\ttarget\tcrc\tfrom\tto\n"
-            "example.app\t*\toverlay\tdrawable/logo\t-\t-\tfrom\tto\n"
+            "example.old\tlocal.pixelperfecticons.example_old\tdrawable/logo\t0x7f010004\t0x7f010004\tfalse\n"
+            "example.app\tlocal.pixelperfecticons.example_app\tdrawable/seed\t0x7f010006\t0x7f010004\ttrue\n"
         )
-        (self.module / "numeric.sh").write_text('echo "$1 $2" >> "$TEST_ROOT/events"\n')
+        (self.module / "numeric.sh").write_text('printf "%s\\n" "$*" >> "$TEST_ROOT/events"\n')
         (self.module / "check.sh").write_text('echo CHECK >> "$TEST_ROOT/events"; exit 1\n')
         result = self.run_script("ui.sh", "clear-cache")
         self.assertEqual(result.returncode, 0, result.stdout)
-        self.assertEqual(self.events(), ["apply example.app", "STOP", "HOME"])
+        self.assertEqual(self.events(), ["apply", "STOP", "HOME"])
 
     def test_numeric_mapping_failure_keeps_cache_when_no_other_overlay_is_active(self):
         (self.module / "numeric-targets.tsv").write_text("example.app\n")

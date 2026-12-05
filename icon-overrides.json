@@ -13,8 +13,7 @@
       "id": "@0x7f0d0009",
       "name": "mipmap/pdd",
       "apk": "base.apk"
-    },
-    "numeric_auto": true
+    }
   },
   "com.taobao.idlefish": {
     "roots": [

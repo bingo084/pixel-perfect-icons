@@ -297,9 +297,8 @@ class SplitLauncherArtifactTests(unittest.TestCase):
                     self.assertEqual(len(copies), 1)
                     self.assertEqual(archive.read(copies[0]), original.read_bytes())
                 row = rows[package]
-                self.assertEqual(len(row), 8)
-                self.assertEqual(row[3:], [app['seed_roots'][0]['id'][1:], app['roots'][0]['id'][1:],
-                                         app['numeric_target_crc'], seed_id[1:], icon_id[1:]])
+                self.assertEqual(row[1:], ['local.pixelperfecticons.' + package.replace('.', '_'),
+                                          app['seed_roots'][0]['name'], seed_id[1:], icon_id[1:], 'false'])
                 self.assertNotEqual(seed_id, icon_id)
 
     def test_changed_bootstrap_bytes_path_or_configuration_are_rejected(self):

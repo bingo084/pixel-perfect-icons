@@ -1,4 +1,3 @@
-import json
 from pathlib import Path
 import struct
 import subprocess
@@ -53,7 +52,7 @@ class NumericMapTests(unittest.TestCase):
         if dest.exists():
             dest.unlink()
         result = subprocess.run(["java", "-cp", str(self.classes), "NumericIcons", "patch", str(source), str(dest),
-                                 hex(self.seed), hex(self.target), str(self.base), str(self.overlay), f'{self.crc(self.base):08x}',
+                                 hex(self.seed), hex(self.target), str(self.base), str(self.overlay),
                                  hex(self.seed_overlay), hex(self.target_overlay)], capture_output=True, text=True)
         self.assertEqual(source.read_bytes(), data)
         return result, dest
@@ -106,22 +105,18 @@ class NumericMapTests(unittest.TestCase):
                 self.assertNotEqual(result.returncode, 0)
                 self.assertFalse(dest.exists())
 
-    def test_same_version_package_with_changed_resources_is_rejected(self):
+    def test_new_apk_requires_a_matching_system_idmap(self):
         original = self.mapping()
-        pinned = f'{self.crc(self.base):08x}'
         with zipfile.ZipFile(self.base, 'w') as z:
-            z.writestr('AndroidManifest.xml', b'same-version-other-channel')
+            z.writestr('AndroidManifest.xml', b'new-version')
             z.writestr('resources.arsc', b'different-resources')
-        changed = bytearray(original)
-        struct.pack_into('<I', changed, 8, self.crc(self.base))
-        source, dest = self.folder / 'different.idmap', self.folder / 'new.idmap'
-        source.write_bytes(changed)
-        result = subprocess.run(['java', '-cp', str(self.classes), 'NumericIcons', 'patch', str(source), str(dest),
-                                 hex(self.seed), hex(self.target), str(self.base), str(self.overlay), pinned,
-                                 hex(self.seed_overlay), hex(self.target_overlay)], capture_output=True, text=True)
+        result, dest = self.patch(original)
         self.assertNotEqual(result.returncode, 0)
-        self.assertIn('reviewed scan', result.stderr)
+        self.assertIn('Target APK CRC changed', result.stderr)
         self.assertFalse(dest.exists())
+        result, dest = self.patch(self.mapping())
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertTrue(dest.exists())
 
 
 if __name__ == "__main__":

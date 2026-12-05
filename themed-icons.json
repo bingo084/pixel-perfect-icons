@@ -304,7 +304,7 @@
   },
   "com.ss.android.ugc.aweme": {
     "label": "抖音",
-    "version_code": "410101",
+    "version_code": "410401",
     "theme_only": true,
     "reason": "优化主题图案",
     "source": "Monocons",
@@ -325,14 +325,14 @@
     "color_layers": {
       "background": [
         {
-          "entry": "r/-2.xml",
+          "entry": "r/-u.xml",
           "config": "",
           "sha256": "f47d5104d9f4d9d61d847d6e1e018ba83c11725abd9a6120051eea9518fbf085"
         }
       ],
       "foreground": [
         {
-          "entry": "r/-3.xml",
+          "entry": "r/-v.xml",
           "config": "",
           "sha256": "06a5035d88dd35c0921fd64c0c28158f51c59b4eef52c9e6fc2d7ef25450754b"
         }
@@ -341,23 +341,22 @@
     "numeric_mapping": {
       "mapping_mode": "numeric-idmap-v11",
       "numeric_target_apk": "base.apk",
-      "numeric_target_crc": "9b06a961",
       "seed_roots": [
         {
-          "id": "@0x7f08442d",
-          "name": "drawable/im_push_guide_douyin",
+          "id": "@0x7f0831eb",
+          "name": "drawable/ic_s_s_douyin",
           "configs": [
             "xxhdpi"
           ]
         }
       ],
       "bootstrap_artwork": {
-        "entry": "r/f17.webp",
+        "entry": "r/ow1.webp",
         "apk": "base.apk",
         "config": "xxhdpi",
-        "source_resource": "@0x7f08442d",
-        "source_name": "drawable/im_push_guide_douyin",
-        "sha256": "8679ee07dd2d1b19ba85df5db243592d28a0b92e27d6b9a8859c52b0725aac6b"
+        "source_resource": "@0x7f0831eb",
+        "source_name": "drawable/ic_s_s_douyin",
+        "sha256": "fc1e8b02971170f7ef07c09065a3225aa47ca2b62aa2a43d27bda67ae1c3d3b8"
       }
     }
   }
