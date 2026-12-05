@@ -1,28 +1,190 @@
 {
+  "tv.danmaku.bili": {
+    "asset_package": "com.bilibili.app.in"
+  },
+  "com.jingdong.app.mall": {
+    "foreground_scale": 0.85
+  },
   "com.xunmeng.pinduoduo": {
-    "roots": ["drawable/logo"],
-    "numeric_target": {"id": "@0x7f0d0009", "name": "mipmap/pdd", "apk": "base.apk"}
+    "roots": [
+      "drawable/logo"
+    ],
+    "numeric_target": {
+      "id": "@0x7f0d0009",
+      "name": "mipmap/pdd",
+      "apk": "base.apk"
+    },
+    "numeric_auto": true
   },
   "com.taobao.idlefish": {
-    "roots": ["drawable/appicon_skin_default_badge"],
-    "numeric_target": {"id": "@0x7f0807a6", "name": "drawable/idlefish_ic_launcher", "apk": "split_config.xxhdpi.apk"},
-    "scope": "仅普通入口",
+    "roots": [
+      "drawable/appicon_skin_default_badge"
+    ],
+    "numeric_target": {
+      "id": "@0x7f0807a6",
+      "name": "drawable/idlefish_ic_launcher",
+      "apk": "split_config.xxhdpi.apk"
+    },
+    "named_launcher_aliases": [
+      "drawable/appicon_skin_new_friend"
+    ],
     "foreground_scale": 0.85
   },
   "cmb.pb": {
-    "bootstrap_resource": {"id": "@0x7f080058", "name": "drawable/aboutbank_version_cmb_logo"},
-    "numeric_target": {"id": "@0x7f0802e2", "name": "drawable/common_ic_cmb_logo", "apk": "split_config.xxhdpi.apk"}
+    "bootstrap_resource": {
+      "id": "@0x7f080058",
+      "name": "drawable/aboutbank_version_cmb_logo"
+    },
+    "numeric_target": {
+      "id": "@0x7f0802e2",
+      "name": "drawable/common_ic_cmb_logo",
+      "apk": "split_config.xxhdpi.apk"
+    }
   },
   "com.autonavi.minimap": {
-    "bootstrap_resource": {"id": "@0x7f0800e1", "name": "drawable/auth_logo"},
-    "numeric_target": {"id": "@0x7f080e8a", "name": "drawable/v3_icon", "apk": "split_config.xxhdpi.apk"}
+    "bootstrap_resource": {
+      "id": "@0x7f0800e1",
+      "name": "drawable/auth_logo"
+    },
+    "numeric_target": {
+      "id": "@0x7f080e8a",
+      "name": "drawable/v3_icon",
+      "apk": "split_config.xxhdpi.apk"
+    }
   },
   "com.tencent.mobileqq": {
     "resource_reader": "binary-bitmaps",
-    "roots": ["drawable/icon"],
-    "foreground_scale": 0.9
+    "roots": [
+      "drawable/icon"
+    ],
+    "foreground_scale": 0.85
+  },
+  "com.wudaokou.hippo": {
+    "alternate_roots": [
+      {
+        "id": "@0x7f080166",
+        "name": "drawable/app_icon",
+        "configs": [
+          "hdpi",
+          "xhdpi",
+          "xxhdpi"
+        ]
+      }
+    ]
   },
   "com.hpbr.bosszhipin": {
-    "foreground_scale": 0.9
+    "foreground_scale": 0.85
+  },
+  "com.github.zly2006.zhplus": {
+    "asset_package": "com.zhihu.android"
+  },
+  "com.android.camera": {
+    "reviewed_target": {
+      "label": "相机",
+      "version_code": "670004800",
+      "version_name": "6.7.000480.0",
+      "has_overlayable": true,
+      "legacy_system_overlay": true,
+      "roots": [
+        {
+          "id": "@0x7f110000",
+          "name": "mipmap/fmm",
+          "configs": [
+            "anydpi",
+            "xhdpi",
+            "xxhdpi",
+            "xxxhdpi"
+          ]
+        }
+      ],
+      "adaptive_artwork": {
+        "package": "com.google.android.GoogleCamera",
+        "version_code": "69481630",
+        "color_layers": {
+          "background": [
+            {
+              "config": "mdpi",
+              "entry": "res/cW.png",
+              "sha256": "22dfaee89c8d42d394ad2e8ba356100a8df9ce74c3531c5e505fba326d73dbbd"
+            },
+            {
+              "config": "hdpi",
+              "entry": "res/sA.png",
+              "sha256": "64ff8729f27e9fba941e73c92b63bf64a6c2e66bd738ea139873cd0700e26740"
+            },
+            {
+              "config": "xhdpi",
+              "entry": "res/Tz.png",
+              "sha256": "956acfe034370d4b8039220f69fcbcfabcdd3482a03c770a22e49aad7611a14b"
+            },
+            {
+              "config": "xxhdpi",
+              "entry": "res/Dq.png",
+              "sha256": "fb6e4b890a37389b7b65caf1f9edc185e38709c6c937486a183e4be76c4909c3"
+            },
+            {
+              "config": "xxxhdpi",
+              "entry": "res/mJ.png",
+              "sha256": "4dcceaf9363a0a48c33ab628e8142a93ca347473ce5b55455dc55811a681ed94"
+            }
+          ],
+          "foreground": [
+            {
+              "config": "mdpi",
+              "entry": "res/TJ.png",
+              "sha256": "b190d5252e9276629423007f9a82dcaa591bcb645c6f0e4b840fbfca91b389ef"
+            },
+            {
+              "config": "hdpi",
+              "entry": "res/cb.png",
+              "sha256": "5584670b295297c3bd0f689f2d8ad4354413ebd09bb8b17917a64e1674988010"
+            },
+            {
+              "config": "xhdpi",
+              "entry": "res/kN.png",
+              "sha256": "37ce2f4d69c1a4acc20d766d196a0b5ae40155b495a9c24d62eea7e268ce550d"
+            },
+            {
+              "config": "xxhdpi",
+              "entry": "res/5N.png",
+              "sha256": "382bbf2dd361d6ac2309017dfb02eade926292f66fff654786499b110c7e88a5"
+            },
+            {
+              "config": "xxxhdpi",
+              "entry": "res/r3.png",
+              "sha256": "aef218789813ff35f22ac62e8878e2d4cbfd8c746bdddc64f56b0a16c54c3ea9"
+            }
+          ],
+          "monochrome": [
+            {
+              "config": "",
+              "entry": "res/AX.xml",
+              "sha256": "7286a3b2c9cbabe821034e88db0a96a172c9d7a6bb9b52a09aeb4707c20895b9"
+            }
+          ]
+        },
+        "label": "Pixel 相机"
+      },
+      "original_artwork": {
+        "package": "com.android.camera",
+        "version_code": "670004800",
+        "color_layers": {
+          "background": [
+            {
+              "config": "nodpi",
+              "entry": "res/mipmap-nodpi/camera_stock_background.png",
+              "sha256": "f66bb61f6ca197cd635c192d096ee70bf94b8060c6fe9f56a505464a8edcd723"
+            }
+          ],
+          "foreground": [
+            {
+              "config": "nodpi",
+              "entry": "res/mipmap-nodpi/camera_stock_foreground.png",
+              "sha256": "30fbc2b0844772300b88d3d2207c5ab187b8cd084f9b58bad4d80a8c056417c6"
+            }
+          ]
+        }
+      }
+    }
   }
 }

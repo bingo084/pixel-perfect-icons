@@ -35,7 +35,7 @@ def read_entry(apk, entry):
 
 
 def fetch(url):
-    request = urllib.request.Request(url, headers={"User-Agent": "pixel-clean-icons/0.1"})
+    request = urllib.request.Request(url, headers={"User-Agent": "pixel-perfect-icons/0.1"})
     for attempt in range(3):
         try:
             with urllib.request.urlopen(request, timeout=30) as response:
@@ -89,6 +89,16 @@ def inspect(package, aapt2, cache):
             overlayable = dump(aapt2, local, "overlayable")
     if base_tree is None:
         raise RuntimeError("base.apk missing")
+    extracted = set()
+
+    def extract(apk, filename):
+        dest = folder / "files" / filename
+        if dest not in extracted:
+            dest.parent.mkdir(parents=True, exist_ok=True)
+            dest.write_bytes(read_entry(apk, filename))
+            extracted.add(dest)
+        return dest
+
     # A non-launcher bootstrap must initially render exactly its original bitmap.
     # Fetch only the explicitly reviewed base resource; never pick a random image.
     overrides = json.loads((ROOT / "icon-overrides.json").read_text())
@@ -103,9 +113,7 @@ def inspect(package, aapt2, cache):
         _, filename = files[0]
         if not re.fullmatch(r"res/[A-Za-z0-9_/-]+\.(png|webp)", filename):
             raise ValueError("Unsupported bootstrap image: " + filename)
-        dest = folder / "files" / filename
-        dest.parent.mkdir(parents=True, exist_ok=True)
-        dest.write_bytes(read_entry(value["apk"], filename))
+        extract(value["apk"], filename)
     refs, components = launcher_icons(base_tree)
     reference_lookup = alias_reader([folder / Path(p).name for p in selected])
     manifest = next(n for n in base_tree.walk() if n.tag == "manifest")
@@ -121,10 +129,7 @@ def inspect(package, aapt2, cache):
             if not files:
                 continue
             config, filename = files[0]
-            dest = folder / "files" / filename
-            if not dest.exists():
-                dest.parent.mkdir(parents=True, exist_ok=True)
-                dest.write_bytes(read_entry(value["apk"], filename))
+            dest = extract(value["apk"], filename)
             variant = {"config": config, "file": str(dest.relative_to(ROOT)), "path": filename}
             if filename.endswith(".xml"):
                 # Read the actual binary XML, including adaptive foreground/background/monochrome refs.
@@ -139,10 +144,7 @@ def inspect(package, aapt2, cache):
                     dependency = table[dep.lower()]
                     for dv in dependency["values"]:
                         for dc, dp in file_values({"values": [dv]}):
-                            target = folder / "files" / dp
-                            if not target.exists():
-                                target.parent.mkdir(parents=True, exist_ok=True)
-                                target.write_bytes(read_entry(dv["apk"], dp))
+                            extract(dv["apk"], dp)
                 variant["dependencies"] = {d: table[d.lower()] for d in sorted(set(re.findall(r"@0x[0-9a-fA-F]+", xml))) if d.lower() in table}
             variants.append(variant)
         roots.append({"id": rid, "name": entry["name"], "configs": sorted({v['config'] for v in entry['values']}), "variants": variants})
@@ -159,7 +161,8 @@ def main():
     parser.add_argument("--upstream-commit", required=True)
     parser.add_argument("--workers", type=int, default=3)
     parser.add_argument("--serial", help="ADB transport serial (or use ANDROID_SERIAL)")
-    parser.add_argument("--package", help="Recheck one matched package, preserving the other scan records")
+    parser.add_argument("--package", action="append",
+                        help="Recheck a matched package while preserving the other scan records (repeatable)")
     args = parser.parse_args()
     if args.serial:
         os.environ["ANDROID_SERIAL"] = args.serial
@@ -175,19 +178,22 @@ def main():
         raise SystemExit("Upstream tree incomplete")
     (cache / "upstream-tree.json").write_text(json.dumps(tree))
     by_path = {n["path"]: n for n in tree["tree"]}
-    matched = [p for p in packages if all(f"icons/{p}/{i}.png" in by_path for i in (0, 1))]
+    overrides = json.loads((ROOT / "icon-overrides.json").read_text())
+    sources = {p: overrides.get(p, {}).get("asset_package", p) for p in packages}
+    matched = [p for p in packages if all(f"icons/{sources[p]}/{i}.png" in by_path for i in (0, 1))]
     inventory = {"device": {key: shell("getprop " + key) for key in ["ro.product.device", "ro.build.version.sdk", "ro.build.fingerprint"]},
                  "upstream": {"repository": REPO, "commit": args.upstream_commit},
                  "installed_count": len(packages), "unmatched": sorted(set(packages) - set(matched)), "apps": [], "errors": []}
     if args.package:
-        if args.package not in matched:
-            raise SystemExit("Requested package has no installed/upstream match")
+        requested = set(args.package)
+        if missing := requested.difference(matched):
+            raise SystemExit("No installed/upstream match for: " + ", ".join(sorted(missing)))
         previous = json.loads((cache / "inventory.json").read_text())
         if previous["device"] != inventory["device"] or previous["upstream"] != inventory["upstream"]:
             raise SystemExit("Device or upstream changed; do a full scan")
-        inventory["apps"] = [a for a in previous["apps"] if a["package"] != args.package]
-        inventory["errors"] = [a for a in previous["errors"] if a["package"] != args.package]
-        matched = [args.package]
+        inventory["apps"] = [a for a in previous["apps"] if a["package"] not in requested]
+        inventory["errors"] = [a for a in previous["errors"] if a["package"] not in requested]
+        matched = sorted(requested)
     print(f"Installed: {len(packages)}; upstream layer pairs: {len(matched)}", flush=True)
     with ThreadPoolExecutor(max_workers=args.workers) as pool:
         jobs = {pool.submit(inspect, p, args.aapt2, cache): p for p in matched}
@@ -198,7 +204,7 @@ def main():
                 folder = cache / "upstream" / package
                 folder.mkdir(parents=True, exist_ok=True)
                 for i in (0, 1):
-                    path = f"icons/{package}/{i}.png"
+                    path = f"icons/{sources[package]}/{i}.png"
                     dest = folder / f"{i}.png"
                     data = dest.read_bytes() if dest.exists() else fetch(f"https://raw.githubusercontent.com/{REPO}/{args.upstream_commit}/{path}")
                     digest = hashlib.sha1(f"blob {len(data)}\0".encode() + data).hexdigest()

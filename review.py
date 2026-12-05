@@ -25,12 +25,15 @@ def main():
     apps = {a["package"]: a for a in inventory["apps"]}
     result = {"upstream": inventory["upstream"], "device": inventory["device"], "apps": []}
     for package, reason in selection.items():
+        override = overrides.get(package, {})
+        if target := override.get("reviewed_target"):
+            result["apps"].append(dict(target, package=package, reason=reason))
+            continue
         app = apps[package]
         folder = ROOT / ".cache/device" / package
         table = {}
         apks = [p for p in sorted(folder.glob("*.apk")) if p.name != "metadata.apk"]
         base_ids = set()
-        override = overrides.get(package, {})
         for apk in apks:
             if override.get("resource_reader") == "binary-bitmaps":
                 with zipfile.ZipFile(apk) as archive:
@@ -97,8 +100,13 @@ def main():
             if names[r["name"]] != 1:
                 raise ValueError("Resource name is ambiguous: " + package + ':' + r["name"])
             roots.append({"id": r["id"], "name": r["name"], "configs": sorted({v["config"] for v in table[r["id"]]["values"]})})
+        asset_package = override.get("asset_package", package)
         reviewed = {k: app[k] for k in ["package", "label", "version_code", "version_name", "has_overlayable"]} | {
-            "roots": roots, "reason": reason, "assets": {str(i): index[f"icons/{package}/{i}.png"] for i in (0, 1)}}
+            "roots": roots, "reason": reason, "assets": {str(i): index[f"icons/{asset_package}/{i}.png"] for i in (0, 1)}}
+        if asset_package != package:
+            reviewed["asset_package"] = asset_package
+        if alternate_roots := override.get("alternate_roots"):
+            reviewed["alternate_roots"] = alternate_roots
         if numeric := override.get("numeric_target"):
             if len(roots) != 1 or not re.fullmatch(r"@0x7f[0-9a-f]{6}", numeric["id"]):
                 raise ValueError("Numeric mapping requires one reviewed seed resource: " + package)
@@ -110,8 +118,23 @@ def main():
                                   "configs": sorted({v["config"] for v in resource["values"]})}]
             reviewed["mapping_mode"] = "numeric-idmap-v11"
             reviewed["numeric_target_apk"] = numeric["apk"]
-            with zipfile.ZipFile(folder / "base.apk") as base:
-                reviewed["numeric_target_crc"] = f'{base.getinfo("AndroidManifest.xml").CRC ^ base.getinfo("resources.arsc").CRC:08x}'
+            if variants := override.get("numeric_variants"):
+                reviewed["numeric_variants"] = [variant for variant in variants
+                                                if variant["version_code"] != app["version_code"]]
+            if aliases := override.get("named_launcher_aliases"):
+                reviewed["named_launcher_aliases"] = []
+                for name in aliases:
+                    matching = [rid for rid, entry in table.items() if entry["name"] == name]
+                    if len(matching) != 1 or matching[0] not in base_ids:
+                        raise ValueError("Named launcher alias needs review: " + package + ":" + name)
+                    rid = matching[0]
+                    configs = sorted({value["config"] for value in table[rid]["values"]})
+                    reviewed["named_launcher_aliases"].append({"id": rid, "name": name, "configs": configs})
+            if override.get("numeric_auto"):
+                reviewed["numeric_auto"] = True
+            else:
+                with zipfile.ZipFile(folder / "base.apk") as base:
+                    reviewed["numeric_target_crc"] = f'{base.getinfo("AndroidManifest.xml").CRC ^ base.getinfo("resources.arsc").CRC:08x}'
         if original_preview:
             reviewed["original_preview"] = original_preview
         if bootstrap_artwork:

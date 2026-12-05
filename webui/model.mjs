@@ -29,8 +29,9 @@ export function failureExplanation(status, issue) {
   }[issue] || '图标覆盖尚未生效，重启后再试。';
 }
 
-export function makeApps(snapshot, infos, catalog) {
-  const metadata = new Map(catalog.apps.map((app, order) => [app.package, { ...app, order }]));
+export function makeApps(snapshot, infos, catalog, mode = 'color') {
+  const entries = mode === 'themed' ? (catalog.themed || []) : catalog.apps;
+  const metadata = new Map(entries.map((app, order) => [app.package, { ...app, order }]));
   const labels = new Map();
   for (const info of infos) {
     if (!PACKAGE.test(info.packageName) || info.error) continue;
@@ -51,6 +52,8 @@ export function makeApps(snapshot, infos, catalog) {
       explanation: meta ? failureExplanation(status, snapshot.issues?.get(pkg)) : '',
       before: safeAsset(meta?.before),
       after: safeAsset(meta?.after),
+      beforeDark: safeAsset(meta?.beforeDark),
+      afterDark: safeAsset(meta?.afterDark),
       icon: `ksu://icon/${pkg}`,
       order: meta?.order ?? Number.MAX_SAFE_INTEGER,
     };

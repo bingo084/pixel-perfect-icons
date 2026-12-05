@@ -8,6 +8,7 @@ import unittest
 import zipfile
 
 from build import ARCHIVE_NAME, VERSION
+from cleanicons.resources import dump, xml_tree
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -84,8 +85,10 @@ class WebPackageTests(unittest.TestCase):
                 for key in ["before", "after"]:
                     self.assertTrue(app[key], app["package"])
                     self.assertTrue(archive.read("webroot/"+app[key]).startswith(b"\x89PNG\r\n\x1a\n"))
-                self.assertIn(app["reason"], ["移除营销装饰", "适配自适应图标"])
-                self.assertEqual(app["source"], "补全计划")
+                self.assertIn(app["reason"], ["移除营销装饰", "适配自适应图标", "更换应用图标"])
+                target = next(target for target in targets if target["package"] == app["package"])
+                source = target.get("adaptive_artwork", {}).get("label", "补全计划")
+                self.assertEqual(app["source"], source)
                 self.assertNotIn("scope", app)
             self.assertNotIn("notes", catalog)
             for package in ["cmb.pb", "com.autonavi.minimap"]:
@@ -96,7 +99,8 @@ class WebPackageTests(unittest.TestCase):
             self.assertTrue(pdd["before"])
             plan = next(a for a in targets if a["package"] == "com.xunmeng.pinduoduo").get("original_preview")
             if plan:
-                self.assertIn("com.xunmeng.pinduoduo\tbase.apk\tr/cy.png\n", archive.read("originals.tsv").decode())
+                expected = f"com.xunmeng.pinduoduo\t{plan['apk']}\t{plan['entry']}\n"
+                self.assertIn(expected, archive.read("originals.tsv").decode())
             else:
                 self.assertNotIn("com.xunmeng.pinduoduo", archive.read("originals.tsv").decode())
             idlefish = next(a for a in catalog["apps"] if a["package"] == "com.taobao.idlefish")
@@ -112,6 +116,46 @@ class WebPackageTests(unittest.TestCase):
         notes = (ROOT / "docs/unsupported-apps.md").read_text()
         self.assertIn("招商银行、高德地图", notes)
         self.assertIn("QQ", notes)
+
+    def test_themed_catalog_matches_packaged_monochrome_layers(self):
+        path = ROOT / "dist" / f"{ARCHIVE_NAME}-{VERSION}.zip"
+        if not path.exists():
+            self.skipTest("Build the module first")
+        confirmed = json.loads((ROOT / "themed-icons.json").read_text())
+        with zipfile.ZipFile(path) as archive:
+            catalog = json.loads(archive.read("webroot/catalog.json"))
+            packages = {entry["package"] for entry in catalog["themed"]}
+            self.assertEqual(packages, confirmed.keys())
+            for item in catalog["themed"]:
+                package = item["package"]
+                self.assertFalse(package.startswith("com.google."))
+                for key in ("before", "after", "beforeDark", "afterDark"):
+                    self.assertTrue(archive.read("webroot/" + item[key]).startswith(b"\x89PNG\r\n\x1a\n"))
+                apk = ROOT / "build/overlays" / package / "overlay.apk"
+                tool = ROOT / ".cache/toolchain/aapt2"
+                with zipfile.ZipFile(apk) as overlay:
+                    compiled = [name for name in overlay.namelist() if name.endswith("-v33/clean_icon.xml")]
+                    self.assertTrue(compiled, package)
+                    for name in compiled:
+                        node = xml_tree(dump(tool, apk, "xmltree", name)).children[0]
+                        self.assertEqual([child.tag for child in node.children], ["background", "foreground", "monochrome"])
+
+    def test_zhihu_plus_uses_zhihu_color_layers_and_system_theme_generation(self):
+        path = ROOT / "dist" / f"{ARCHIVE_NAME}-{VERSION}.zip"
+        if not path.exists():
+            self.skipTest("Build the module first")
+        package = "com.github.zly2006.zhplus"
+        apk = ROOT / "build/overlays" / package / "overlay.apk"
+        tool = ROOT / ".cache/toolchain/aapt2"
+        with zipfile.ZipFile(path) as archive:
+            catalog = json.loads(archive.read("webroot/catalog.json"))
+            self.assertIn(package, {entry["package"] for entry in catalog["apps"]})
+            self.assertNotIn(package, {entry["package"] for entry in catalog["themed"]})
+        mapping = xml_tree(dump(tool, apk, "xmltree", "res/xml/overlays.xml"))
+        self.assertEqual({entry.attrs["target"] for entry in mapping.walk() if entry.tag == "item"},
+                         {"mipmap/ic_launcher", "mipmap/ic_launcher_round"})
+        icon = xml_tree(dump(tool, apk, "xmltree", "res/drawable-anydpi-v26/clean_icon.xml")).children[0]
+        self.assertEqual([child.tag for child in icon.children], ["background", "foreground"])
 
 
 if __name__ == "__main__":

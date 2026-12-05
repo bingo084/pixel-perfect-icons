@@ -10,7 +10,7 @@ import zipfile
 
 from build import validate_target
 from cleanicons.artwork import bootstrap_source
-from cleanicons.resources import dump, launcher_icons, resolved_values, resource_table, xml_tree
+from cleanicons.resources import dump, file_values, launcher_icons, resolved_values, resource_table, xml_tree
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -210,13 +210,15 @@ class PddIdlefishArtifactTests(unittest.TestCase):
         table = resource_table(dump(self.tools, ROOT / ".cache/device" / package / "base.apk", "resources"))
         self.assertEqual(sum(e["name"] == "drawable/logo" for e in table.values()), 1)
         self.assertEqual(sum(e["name"] == "mipmap/pdd" for e in table.values()), 13)
+        target_id = self.targets[package]["roots"][0]["id"]
+        bitmaps = {path for _, path in file_values(table[target_id]) if path.endswith(".png")}
         if plan := self.targets[package].get("original_preview"):
-            self.assertEqual((plan["apk"], plan["entry"], plan["resolved_resource"]),
-                             ("base.apk", "r/cy.png", "@0x7f0d0009"))
+            self.assertEqual((plan["apk"], plan["resolved_resource"]), ("base.apk", target_id))
+            self.assertIn(plan["entry"], bitmaps)
         else:
-            self.assertTrue((ROOT / ".cache/device/com.xunmeng.pinduoduo/files/r/cy.png").exists())
-        self.assertEqual(self.targets[package]["roots"][0]["id"], "@0x7f0d0009")
-        self.assertEqual(self.targets[package]["seed_roots"][0]["id"], "@0x7f070570")
+            self.assertTrue(any((ROOT / ".cache/device" / package / "files" / path).is_file() for path in bitmaps))
+        self.assertEqual(table[target_id]["name"], "mipmap/pdd")
+        self.assertEqual(table[self.targets[package]["seed_roots"][0]["id"]]["name"], "drawable/logo")
         compiled = resource_table(dump(self.tools, self.overlay(package), "resources"))
         icon = next(r for r in compiled.values() if r["name"] == "drawable/clean_icon")
         self.assertIn("anydpi-v26", {v["config"] for v in icon["values"]})
@@ -317,7 +319,9 @@ class QQArtifactTests(unittest.TestCase):
         apps = json.loads((ROOT / 'targets.json').read_text())['apps']
         app = next(a for a in apps if a['package'] == 'com.tencent.mobileqq')
         self.assertNotIn('mapping_mode', app)
-        self.assertEqual(app['roots'], [{'id': '@0x7f081e92', 'name': 'drawable/icon', 'configs': ['xxhdpi']}])
+        root, = app['roots']
+        self.assertEqual(root['name'], 'drawable/icon')
+        self.assertEqual(root['configs'], ['xxhdpi'])
         self.assertNotIn('com.tencent.mobileqq', (ROOT / 'build/module/numeric-targets.tsv').read_text())
         mapping = xml_tree(dump(tools, apk, 'xmltree', 'res/xml/overlays.xml'))
         self.assertEqual([n.attrs['target'] for n in mapping.walk() if n.tag == 'item'], ['drawable/icon'])
@@ -329,7 +333,7 @@ class QQArtifactTests(unittest.TestCase):
                 path = next(p for p in archive.namelist() if p.endswith('/clean_' + layer + '.png'))
                 self.assertEqual(archive.read(path), (ROOT / '.cache/upstream/com.tencent.mobileqq' / f'{number}.png').read_bytes())
         scanned = next(a for a in json.loads((ROOT / '.cache/inventory.json').read_text())['apps'] if a['package'] == app['package'])
-        self.assertEqual(scanned['primary_icon_id'], app['roots'][0]['id'])
+        self.assertEqual(scanned['primary_icon_id'], root['id'])
         self.assertEqual(scanned['roots'][0]['variants'][0]['path'], 'r/b/icon.png')
 
 

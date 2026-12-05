@@ -18,6 +18,10 @@
     </header>
 
     <section class="controls" aria-label="筛选应用">
+      <div class="mode-picker" role="group" aria-label="图标预览类型">
+        <button type="button" data-mode="color" aria-pressed="true" disabled>彩色</button>
+        <button type="button" data-mode="themed" aria-pressed="false" disabled>主题</button>
+      </div>
       <div class="search-field">
         <svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="10.8" cy="10.8" r="6.6"/><path d="m16 16 4.2 4.2"/></svg>
         <label class="sr-only" for="search">搜索应用</label>
@@ -34,7 +38,7 @@
     <div class="list-heading"><span id="list-caption">应用</span><span id="comparison-label">原图 <span aria-hidden="true">→</span> 替换后</span></div>
     <section id="app-list" class="app-list" role="tabpanel" aria-labelledby="tab-replaced" aria-busy="true"></section>
     <div id="empty" class="empty" hidden><span aria-hidden="true">⌕</span><p id="empty-message">没有找到应用</p></div>
-    <p id="source-note" class="source-note" hidden>原图为适配时的应用图标</p>
+    <p id="source-note" class="source-note" hidden></p>
 
     <footer class="actions">
       <button id="clear-cache" class="primary-button" type="button" aria-busy="false" disabled>

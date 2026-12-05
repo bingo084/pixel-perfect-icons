@@ -18,7 +18,7 @@ def main():
     shutil.copytree(source, destination)
     inventory = json.loads((ROOT / ".cache/inventory.json").read_text())
     catalog = json.loads((destination / "catalog.json").read_text())
-    managed = {app["package"] for app in catalog["apps"]}
+    managed = {app["package"] for app in catalog["apps"] + catalog["themed"]}
     labels = {"com.tencent.wemeet.app": "腾讯会议", "com.xiaomi.smarthome": "米家", "com.xiaomi.router": "小米 WiFi"}
     infos, icons = [], {}
     for index, app in enumerate(inventory["apps"]):
@@ -31,7 +31,7 @@ def main():
             shutil.copyfile(original, destination / target)
             icons[package] = target
     sampled = {info["packageName"] for info in infos}
-    for app in catalog["apps"]:
+    for app in catalog["apps"] + catalog["themed"]:
         if app["package"] not in sampled:
             infos.append({"packageName": app["package"], "appLabel": app["name"], "userId": 0})
             sampled.add(app["package"])

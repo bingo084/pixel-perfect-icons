@@ -8,7 +8,7 @@ const html = await fs.readFile(path.join(root, 'dist/webui-preview.html'), 'utf8
 const catalog = JSON.parse(await fs.readFile(path.join(root, 'build/module/webroot/catalog.json'), 'utf8'));
 const inventory = JSON.parse(await fs.readFile(path.join(root, '.cache/inventory.json'), 'utf8'));
 const expectedReplaced = catalog.apps.length;
-const expectedAll = new Set([...inventory.apps, ...catalog.apps].map(app => app.package)).size;
+const expectedAll = new Set([...inventory.apps, ...catalog.apps, ...catalog.themed].map(app => app.package)).size;
 const waitFor = async condition => {
   for (let i = 0; i < 150; i++) {
     if (condition()) return;
@@ -59,6 +59,15 @@ try {
     assert.equal(document.querySelectorAll('.comparison > .icon img').length, 2);
   }
   search('');
+  $('[data-mode=themed]').click();
+  assert.equal(document.querySelectorAll('.app-row').length, catalog.themed.length);
+  assert.equal($('[data-mode=themed]').getAttribute('aria-pressed'), 'true');
+  search('Dead Cells');
+  assert.equal(document.querySelectorAll('.comparison > .icon img').length, 2);
+  assert.match($('.app-reason').textContent, /Monocons/);
+  search('');
+  $('[data-mode=color]').click();
+  assert.equal(document.querySelectorAll('.app-row').length, expectedReplaced);
   $('#tab-untouched').click();
   assert.ok(document.querySelectorAll('.untouched-row').length > 0);
   assert.equal($('#comparison-label').hidden, false);

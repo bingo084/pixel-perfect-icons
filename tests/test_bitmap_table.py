@@ -1,3 +1,4 @@
+import json
 from pathlib import Path
 import struct
 import unittest
@@ -86,9 +87,12 @@ class BitmapTableTests(unittest.TestCase):
         apk = ROOT / '.cache/device/com.tencent.mobileqq/base.apk'
         if not apk.exists():
             self.skipTest('Requires the recorded QQ resource table')
+        apps = json.loads((ROOT / 'targets.json').read_text())['apps']
+        qq = next(app for app in apps if app['package'] == 'com.tencent.mobileqq')
+        icon_id = qq['roots'][0]['id']
         with zipfile.ZipFile(apk) as archive:
-            result = bitmap_resource_table(archive.read('resources.arsc'), ['@0x7f081e92'])
-        self.assertEqual(result, {'@0x7f081e92': {'name': 'drawable/icon', 'values': [{'config': 'xxhdpi', 'value': '(file) r/b/icon.png'}]}})
+            result = bitmap_resource_table(archive.read('resources.arsc'), [icon_id])
+        self.assertEqual(result, {icon_id: {'name': 'drawable/icon', 'values': [{'config': 'xxhdpi', 'value': '(file) r/b/icon.png'}]}})
 
 
 if __name__ == '__main__':

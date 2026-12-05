@@ -1,0 +1,364 @@
+{
+  "com.baidu.netdisk": {
+    "label": "百度网盘",
+    "version_code": "3036",
+    "theme_only": false,
+    "reason": "修正明暗方向",
+    "source": "原图适配",
+    "mask_sha256": "675bb13cc0d5f00cd4014a2f36507af42109dee1d116d12fa1beabd28c488e5e"
+  },
+  "com.ss.android.lark": {
+    "label": "飞书",
+    "version_code": "8060950",
+    "theme_only": true,
+    "reason": "修正明暗方向",
+    "source": "原图适配",
+    "mask_sha256": "77302b5e61156e41d4eb2d5fe249f2e76c44a3c516c31da10c4043a8da563053",
+    "roots": [
+      {
+        "id": "@0x7f0f0000",
+        "name": "mipmap/app_launcher",
+        "configs": [
+          "anydpi-v33"
+        ]
+      },
+      {
+        "id": "@0x7f0f0001",
+        "name": "mipmap/app_launcher_round",
+        "configs": [
+          "anydpi-v33"
+        ]
+      }
+    ],
+    "color_layers": {
+      "background": "#ffffffff",
+      "foreground": [
+        {
+          "config": "",
+          "entry": "r/7g.xml",
+          "sha256": "9f398fdc63ce3758314f1178472e552ed1d57c24081896de494c99f75e0466c5"
+        }
+      ]
+    }
+  },
+  "com.autonavi.minimap": {
+    "label": "高德地图",
+    "version_code": "170105",
+    "theme_only": false,
+    "reason": "修正明暗方向",
+    "source": "原图适配",
+    "mask_sha256": "3bc493f11b97a0da3a580e6a6b58787db789cdf47b7a91e92e4ac45e8d5cc355"
+  },
+  "com.wudaokou.hippo": {
+    "label": "盒马",
+    "version_code": "378",
+    "theme_only": false,
+    "reason": "修正明暗方向",
+    "source": "原图适配",
+    "mask_sha256": "99fc2683d7804f7181e10d2eaed72432561624ff986dc88eaffdfa0746508b76"
+  },
+  "com.sankuai.meituan": {
+    "label": "美团",
+    "version_code": "1200630474",
+    "theme_only": true,
+    "reason": "修正明暗方向",
+    "source": "原图适配",
+    "mask_sha256": "0e20614fef9525c52b83d9a19f27b584d78f8c85d5c20064a06f2589e52bb845",
+    "roots": [
+      {
+        "id": "@0x7f0f0000",
+        "name": "mipmap/ic_meituan_launcher",
+        "configs": [
+          "anydpi-v33"
+        ]
+      }
+    ],
+    "color_layers": {
+      "background": [
+        {
+          "config": "",
+          "entry": "res/drawable/ic_launcher_background.xml",
+          "sha256": "d987208bc261e095f801e02823602cc00ed7b1c9b262e0fbdb3101ce645d6754"
+        }
+      ],
+      "foreground": [
+        {
+          "config": "",
+          "entry": "res/drawable/ic_launcher_foreground.xml",
+          "sha256": "5afe5f65e8f28f1dae3091f7ee32ccff2dcb9d149bfb1c61349d58fc307da057"
+        }
+      ]
+    }
+  },
+  "com.mi.health": {
+    "label": "小米运动健康",
+    "version_code": "359002",
+    "theme_only": true,
+    "reason": "修正明暗和大小",
+    "source": "原图适配",
+    "mask_sha256": "734a0a9a243412d84d1e761aac7263b21aaf25d0f04c483fe7c52f948317104a",
+    "roots": [
+      {
+        "id": "@0x7f110002",
+        "name": "mipmap/ic_launcher",
+        "configs": [
+          "anydpi-v33"
+        ]
+      }
+    ],
+    "legacy_bitmap": {
+      "config": "nodpi",
+      "entry": "res/o-_.png",
+      "sha256": "739264ad01dea43ef34beda4087d728f6aa6cf916592e24e1b9ec511baeb22e6"
+    }
+  },
+  "com.chinamworld.main": {
+    "label": "中国建设银行",
+    "version_code": "2412",
+    "theme_only": false,
+    "reason": "修正明暗方向",
+    "source": "原图适配",
+    "mask_sha256": "93cf92c9d3630c7150c7e0f42490c7e250a05be9004d02db7de86ec9e4f137af"
+  },
+  "com.sinovatech.unicom.ui": {
+    "label": "中国联通",
+    "version_code": "197",
+    "theme_only": true,
+    "reason": "修正明暗方向",
+    "source": "原图适配",
+    "mask_sha256": "386efda4e70fe9c6b2d2c1f3905cc7b52b7435e1ba22d56357cf1ed4a4623193",
+    "roots": [
+      {
+        "id": "@0x7f0e000a",
+        "name": "mipmap/icon3",
+        "configs": [
+          "anydpi-v33"
+        ]
+      }
+    ],
+    "color_layers": {
+      "background": [
+        {
+          "config": "",
+          "entry": "res/drawable/icon3_background.xml",
+          "sha256": "cf255303d35c71037cc6a35654f06947997043bc88eb65d7f21335a1925fbe12"
+        }
+      ],
+      "foreground": [
+        {
+          "config": "mdpi",
+          "entry": "res/mipmap-mdpi-v4/icon3_foreground.png",
+          "sha256": "b3900c74ffff3235f10a3a2a68828e35ca421dfdcb6c0d61d4c49baf0ee29a85"
+        },
+        {
+          "config": "hdpi",
+          "entry": "res/mipmap-hdpi-v4/icon3_foreground.png",
+          "sha256": "2f4830ee1edf2971da1154de9af5e950703ce10b6422cce398302eebb7bde95e"
+        },
+        {
+          "config": "xhdpi",
+          "entry": "res/mipmap-xhdpi-v4/icon3_foreground.png",
+          "sha256": "f8fab89592796c04a60c5c360ccc05c3be8d9fed67071fe40100c71971f8fb42"
+        },
+        {
+          "config": "xxhdpi",
+          "entry": "res/mipmap-xxhdpi-v4/icon3_foreground.png",
+          "sha256": "fc641f31c2c8c586f8e0e5384da192805e53ec617fed3327d6092057c3c77b6d"
+        },
+        {
+          "config": "xxxhdpi",
+          "entry": "res/mipmap-xxxhdpi-v4/icon3_foreground.png",
+          "sha256": "9af194d321049e613238831b7c4b6e51cbddef392678f41ef0f314f0bb4db837"
+        }
+      ]
+    }
+  },
+  "com.tencent.mobileqq": {
+    "label": "QQ",
+    "version_code": "16920",
+    "theme_only": false,
+    "reason": "优化主题图案",
+    "source": "Monocons",
+    "mask_sha256": "394d34d11da1de2181ec18a00ce2073bfd4607de44b6ad73ed3829a51c269c03"
+  },
+  "com.jingdong.app.mall": {
+    "label": "京东",
+    "version_code": "102925",
+    "theme_only": false,
+    "reason": "调整主题底色",
+    "source": "原图适配",
+    "mask_sha256": "41e35707f776dbf90ceb64d1c5a8b6af0c460b7cb94b81f77bf411195b22c927"
+  },
+  "com.MobileTicket": {
+    "label": "铁路12306",
+    "version_code": "280",
+    "theme_only": false,
+    "reason": "优化主题图案",
+    "source": "原图适配",
+    "mask_sha256": "84831023ff6742d7fc982934e65f3e3f80c371cb15613ad5fe1b6f34d005f384"
+  },
+  "com.taobao.idlefish": {
+    "label": "闲鱼",
+    "version_code": "529",
+    "theme_only": false,
+    "reason": "优化主题图案",
+    "source": "原图适配",
+    "mask_sha256": "87277516522a58291bd477a218b4aa04cf118e4ffdfd21469d310fa6e62f98cd"
+  },
+  "cmb.pb": {
+    "label": "招商银行",
+    "version_code": "1320",
+    "theme_only": false,
+    "reason": "优化主题图案",
+    "source": "原图适配",
+    "mask_sha256": "00294f5d075efcd09d73794d9c3068df187091d74c2521ade8a1087b74a14ea8"
+  },
+  "com.playdigious.deadcells.epic": {
+    "label": "Dead Cells",
+    "version_code": "266",
+    "theme_only": true,
+    "reason": "优化主题图案",
+    "source": "Monocons",
+    "mask_sha256": "4e61510f39e09c1d8e21bbbd6ece7240a2fc38f35a80d69d1899b97f98fd12ea",
+    "roots": [
+      {
+        "id": "@0x7f0d0000",
+        "name": "mipmap/ic_launcher",
+        "configs": [
+          "anydpi-v33"
+        ]
+      },
+      {
+        "id": "@0x7f0d0002",
+        "name": "mipmap/ic_launcher_round",
+        "configs": [
+          "anydpi-v33"
+        ]
+      }
+    ],
+    "color_layers": {
+      "background": "#ff303f9f",
+      "foreground": [
+        {
+          "config": "mdpi",
+          "entry": "res/QZ.png",
+          "sha256": "9f92634c13c66d6b2fe72cdfe4d4346a030307c92b7e14881623f5fd22f90b7e"
+        },
+        {
+          "config": "hdpi",
+          "entry": "res/zr.png",
+          "sha256": "4715b0c93ec1e007ff7f887b16283d6d67164313fb4e39e2be86234b4ce7df0e"
+        },
+        {
+          "config": "xhdpi",
+          "entry": "res/Em.png",
+          "sha256": "cbd1f8677a416a455388aff988d04ac3ce993142884ebcf02efffb1f3ce7b433"
+        },
+        {
+          "config": "xxhdpi",
+          "entry": "res/Lf.png",
+          "sha256": "2b13cd7e6a8b032690a96a58d4424d591edc8d65ec508b072896815cf284147b"
+        },
+        {
+          "config": "xxxhdpi",
+          "entry": "res/as.png",
+          "sha256": "ade411491a77ca85e91fc594ce224c4913bd2c140b54fbcfa59fdf574ec7507f"
+        }
+      ]
+    }
+  },
+  "com.aboutjsp.thedaybefore": {
+    "label": "The Day Before",
+    "version_code": "1077",
+    "theme_only": true,
+    "reason": "优化主题图案",
+    "source": "原图适配",
+    "mask_sha256": "25281b6006f271e437ec03ebebfc060ff0dc17ca18ee9a6fa59b7efbcad99b32",
+    "roots": [
+      {
+        "id": "@0x7f100000",
+        "name": "mipmap/ic_launcher",
+        "configs": [
+          "anydpi-v33"
+        ]
+      }
+    ],
+    "color_layers": {
+      "background": "#ffefedf0",
+      "foreground": [
+        {
+          "config": "",
+          "entry": "res/drawable/ic_launcher_foreground.xml",
+          "sha256": "fa94e75c3091b4c952c091c37434f01b7a1b27a1c8eed530450b2caed427d82f"
+        }
+      ]
+    }
+  },
+  "tv.danmaku.bili": {
+    "label": "哔哩哔哩",
+    "version_code": "9200300",
+    "theme_only": false,
+    "reason": "优化主题图案",
+    "source": "原图适配",
+    "mask_sha256": "64636e8b73d32f93317243a499b796a97b76439dc944a1c7570cfdbd8e193db0"
+  },
+  "com.ss.android.ugc.aweme": {
+    "label": "抖音",
+    "version_code": "410101",
+    "theme_only": true,
+    "reason": "优化主题图案",
+    "source": "Monocons",
+    "mask_sha256": "c9aed7b9f0fa8094b4ebe3355ff62bb6ffe0be540612bedaaecb5cde62921f1c",
+    "roots": [
+      {
+        "id": "@0x7f0e0004",
+        "name": "mipmap/_",
+        "configs": [
+          "anydpi-v26",
+          "hdpi",
+          "xhdpi",
+          "xxhdpi",
+          "xxxhdpi"
+        ]
+      }
+    ],
+    "color_layers": {
+      "background": [
+        {
+          "entry": "r/-2.xml",
+          "config": "",
+          "sha256": "f47d5104d9f4d9d61d847d6e1e018ba83c11725abd9a6120051eea9518fbf085"
+        }
+      ],
+      "foreground": [
+        {
+          "entry": "r/-3.xml",
+          "config": "",
+          "sha256": "06a5035d88dd35c0921fd64c0c28158f51c59b4eef52c9e6fc2d7ef25450754b"
+        }
+      ]
+    },
+    "numeric_mapping": {
+      "mapping_mode": "numeric-idmap-v11",
+      "numeric_target_apk": "base.apk",
+      "numeric_target_crc": "9b06a961",
+      "seed_roots": [
+        {
+          "id": "@0x7f08442d",
+          "name": "drawable/im_push_guide_douyin",
+          "configs": [
+            "xxhdpi"
+          ]
+        }
+      ],
+      "bootstrap_artwork": {
+        "entry": "r/f17.webp",
+        "apk": "base.apk",
+        "config": "xxhdpi",
+        "source_resource": "@0x7f08442d",
+        "source_name": "drawable/im_push_guide_douyin",
+        "sha256": "8679ee07dd2d1b19ba85df5db243592d28a0b92e27d6b9a8859c52b0725aac6b"
+      }
+    }
+  }
+}

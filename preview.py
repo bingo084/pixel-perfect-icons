@@ -7,7 +7,9 @@ import json
 from pathlib import Path
 import re
 import subprocess
+import tempfile
 from cleanicons.artwork import bitmap_background, bitmap_source, foreground_scale
+from cleanicons.themed import verified_original_path
 
 ROOT = Path(__file__).resolve().parent
 FONT = subprocess.check_output(["fc-match", "-f", "%{file}", "sans-serif"], text=True).strip()
@@ -39,6 +41,19 @@ def circle(source, output, adaptive=False, background=None):
     run(*args)
 
 
+def render_adaptive(root, artwork, output):
+    density = {"nodpi": 0, "ldpi": 120, "mdpi": 160, "hdpi": 240,
+               "xhdpi": 320, "xxhdpi": 480, "xxxhdpi": 640}
+    layers = []
+    for name in ("background", "foreground"):
+        entry = max(artwork["color_layers"][name], key=lambda item: density[item["config"]])
+        layers.append(verified_original_path(root, artwork["package"], entry))
+    with tempfile.TemporaryDirectory() as folder:
+        merged = Path(folder) / "layers.png"
+        compose_layers(*layers, merged)
+        circle(merged, output, adaptive=True)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--selected", action="store_true")
@@ -49,8 +64,8 @@ def main():
     if args.selected:
         selection = json.loads((ROOT / "selection.json").read_text())
         by_package = {a["package"]: a for a in apps}
-        apps = [by_package[p] for p in selection]
         targets = {a["package"]: a for a in json.loads((ROOT / "targets.json").read_text())["apps"]}
+        apps = [by_package[p] if p in by_package else targets[p] for p in selection]
     out = ROOT / ("build/preview-selected" if args.selected else "build/preview")
     out.mkdir(parents=True, exist_ok=True)
     tiles, cards = [], []
@@ -59,16 +74,20 @@ def main():
         target = targets.get(package, app)
         upstream = ROOT / ".cache/upstream" / package
         merged, clean = out / (package + ".merged.png"), out / (package + ".clean.png")
-        if bitmap := bitmap_source(ROOT, target):
+        if artwork := target.get("adaptive_artwork"):
+            render_adaptive(ROOT, artwork, clean)
+        elif bitmap := bitmap_source(ROOT, target):
             circle(bitmap, clean, background=bitmap_background(target))
         else:
             compose_layers(upstream / "0.png", upstream / "1.png", merged, foreground_scale(target))
             circle(merged, clean, adaptive=True)
         selected_ids = {r["id"] for r in target["roots"] + target.get("seed_roots", [])}
         bitmaps = [(r, v) for r in app["roots"] if r["id"] in selected_ids
-                   for v in r["variants"] if not v["file"].endswith(".xml")]
+                   for v in r.get("variants", []) if not v["file"].endswith(".xml")]
         original = out / (package + ".original.png")
-        if bitmaps:
+        if artwork := target.get("original_artwork"):
+            render_adaptive(ROOT, artwork, original)
+        elif bitmaps:
             primary = app.get("primary_icon_id", app["roots"][0]["id"])
             root, variant = max(bitmaps, key=lambda rv: (rv[0]["id"] == primary, len(rv[1]["config"])))
             circle(ROOT / variant["file"], original)

@@ -4,6 +4,8 @@ import hashlib
 from pathlib import Path
 import re
 
+from cleanicons.themed import original_path
+
 
 def foreground_scale(app):
     scale = app.get("foreground_scale", 1)
@@ -48,13 +50,21 @@ def bootstrap_source(root, app):
     if (seed["id"] != artwork["source_resource"] or seed["name"] != artwork["source_name"] or
             seed["configs"] != [artwork["config"]] or artwork["apk"] != "base.apk"):
         raise ValueError("Bootstrap configuration differs from the reviewed seed")
-    path = Path(artwork["file"])
-    allowed = (root / ".cache/device" / app["package"] / "files").resolve()
-    if path.is_absolute() or not (root / path).resolve().is_relative_to(allowed):
+    if "file" not in artwork:
+        # Theme-only builds read all original assets from the same extraction.
+        allowed = (root / ".cache/theme-originals" / app["package"]).resolve()
+        path = original_path(root, app["package"], artwork["entry"])
+    else:
+        allowed = (root / ".cache/device" / app["package"] / "files").resolve()
+        relative = Path(artwork["file"])
+        if relative.is_absolute():
+            raise ValueError("Bootstrap image must use a relative path")
+        path = root / relative
+    if not path.resolve().is_relative_to(allowed):
         raise ValueError("Bootstrap image must be inside its scanned resource directory")
-    content = (root / path).read_bytes()
+    content = path.read_bytes()
     valid = (path.suffix == ".png" and content.startswith(b"\x89PNG\r\n\x1a\n") or
              path.suffix == ".webp" and content[:4] == b"RIFF" and content[8:12] == b"WEBP")
     if not valid or hashlib.sha256(content).hexdigest() != artwork["sha256"]:
         raise ValueError("Scanned bootstrap bitmap changed: " + app["package"])
-    return root / path
+    return path

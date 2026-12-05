@@ -1,3 +1,4 @@
+import json
 from pathlib import Path
 import struct
 import unittest
@@ -66,7 +67,9 @@ resource 0x7f0d0009 mipmap/pdd
             self.skipTest("Requires the recorded device APK metadata")
         with zipfile.ZipFile(path) as archive:
             data = archive.read("resources.arsc")
-        self.assertEqual(reference_id(data, "@0x7f070570"), "@0x7f0d0009")
+        apps = json.loads((ROOT / "targets.json").read_text())["apps"]
+        pdd = next(app for app in apps if app["package"] == "com.xunmeng.pinduoduo")
+        self.assertEqual(reference_id(data, pdd["seed_roots"][0]["id"]), pdd["roots"][0]["id"])
 
 
 if __name__ == "__main__":

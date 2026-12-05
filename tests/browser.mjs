@@ -9,7 +9,7 @@ const root = path.resolve(import.meta.dirname, '..');
 const catalog = JSON.parse(await fs.readFile(path.join(root, 'build/module/webroot/catalog.json'), 'utf8'));
 const inventory = JSON.parse(await fs.readFile(path.join(root, '.cache/inventory.json'), 'utf8'));
 const expectedReplaced = catalog.apps.length;
-const expectedAll = new Set([...inventory.apps, ...catalog.apps].map(app => app.package)).size;
+const expectedAll = new Set([...inventory.apps, ...catalog.apps, ...catalog.themed].map(app => app.package)).size;
 const browser = await chromium.launch({
   executablePath: process.env.CHROME_PATH || '/opt/google/chrome/chrome',
   headless: true,

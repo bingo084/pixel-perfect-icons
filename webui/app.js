@@ -5,7 +5,11 @@ import { runModuleCommand } from './commands.mjs';
 const $ = selector => document.querySelector(selector);
 const bridge = typeof window.ksu?.exec === 'function';
 const preview = window.PIXEL_PERFECT_ICONS_PREVIEW === true;
+const palette = window.matchMedia('(prefers-color-scheme: dark)');
+const modeButtons = [...document.querySelectorAll('[data-mode]')];
 let apps = [];
+let appsByMode = {};
+let mode = 'color';
 let filter = 'replaced';
 let busy = false;
 let checkingStatus = false;
@@ -58,7 +62,8 @@ function row(app) {
   const status = document.createElement('span');
   status.className = `status ${app.managed ? app.status : 'untouched'}`;
   status.textContent = app.managed ? (preview ? '预览' :
-    { active: '已生效', inactive: '未生效', unknown: checkingStatus ? '确认生效中…' : '未确认' }[app.status]) : '未替换';
+    { active: mode === 'themed' ? '覆盖已生效' : '已生效', inactive: '未生效',
+      unknown: checkingStatus ? '确认生效中…' : '未确认' }[app.status]) : '未替换';
   metadata.append(status);
   if (app.explanation) {
     const button = document.createElement('button');
@@ -80,10 +85,11 @@ function row(app) {
   arrow.className = 'arrow';
   arrow.textContent = app.managed ? '→' : '';
   arrow.setAttribute('aria-hidden', 'true');
-  const before = icon(app.managed ? app.before : app.icon, `${app.name}${app.managed ? '原图' : '当前图标'}`, !app.managed && !preview);
+  const beforeImage = palette.matches && app.beforeDark ? app.beforeDark : app.before;
+  const before = icon(app.managed ? beforeImage : app.icon, `${app.name}${app.managed ? '原图' : '当前图标'}`, !app.managed && !preview);
   let after;
   if (app.managed) {
-    after = icon(app.after, `${app.name}替换后`);
+    after = icon(palette.matches && app.afterDark ? app.afterDark : app.after, `${app.name}替换后`);
   } else {
     after = document.createElement('span');
     after.className = 'icon icon-empty';
@@ -106,12 +112,14 @@ function render() {
   $('#list-caption').textContent = `${visible.length} 个应用`;
   const comparisons = visible.some(app => app.managed);
   $('#comparison-label').hidden = visible.length === 0;
-  $('#source-note').hidden = !comparisons;
+  $('#source-note').hidden = !comparisons && (mode === 'color' || visible.length === 0);
+  $('#source-note').textContent = mode === 'color' ? '原图为适配时的应用图标' :
+    '主题预览随界面切换浅色和深色。未适配的条目显示应用图标。';
   const replaced = apps.filter(app => app.managed).length;
   for (const [key, count] of Object.entries({ replaced, untouched: apps.length - replaced, all: apps.length })) {
     $(`[data-count="${key}"]`).textContent = count;
   }
-  $('#summary').textContent = `已替换 ${replaced} 个应用图标`;
+  $('#summary').textContent = mode === 'color' ? `已替换 ${replaced} 个应用图标` : `已适配 ${replaced} 个主题图标`;
 }
 
 function setFilter(next) {
@@ -149,6 +157,15 @@ for (const button of document.querySelectorAll('[data-filter]')) {
     tabs[next].focus();
   });
 }
+for (const button of modeButtons) {
+  button.addEventListener('click', () => {
+    mode = button.dataset.mode;
+    apps = appsByMode[mode];
+    for (const choice of modeButtons) choice.setAttribute('aria-pressed', String(choice === button));
+    render();
+  });
+}
+palette.addEventListener('change', () => { if (mode === 'themed') render(); });
 $('#search').addEventListener('input', render);
 $('#close-dialog').addEventListener('click', () => $('#reason-dialog').close());
 $('#reason-dialog').addEventListener('click', event => { if (event.target === $('#reason-dialog')) $('#reason-dialog').close(); });
@@ -185,7 +202,8 @@ $('#clear-cache').addEventListener('click', async () => {
 });
 
 function showApps(snapshot, infos, catalog) {
-  apps = makeApps(snapshot, infos, catalog);
+  appsByMode = { color: makeApps(snapshot, infos, catalog), themed: makeApps(snapshot, infos, catalog, 'themed') };
+  apps = appsByMode[mode];
   render();
 }
 
@@ -216,6 +234,7 @@ async function start() {
     const infos = pm.support ? pm.getPackagesInfo(snapshot.packages) : getPackagesInfo(snapshot.packages);
     if (snapshot.packages.length && !infos.length) throw new Error('无法读取应用信息，请更新 KernelSU 管理器');
     checkingStatus = true;
+    for (const button of modeButtons) button.disabled = false;
     showApps(snapshot, infos, catalog);
     $('#clear-cache').disabled = false;
     void loadStatuses(snapshot, infos, catalog);
