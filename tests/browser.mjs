@@ -9,7 +9,7 @@ const root = path.resolve(import.meta.dirname, '..');
 const catalog = JSON.parse(await fs.readFile(path.join(root, 'build/module/webroot/catalog.json'), 'utf8'));
 const inventory = JSON.parse(await fs.readFile(path.join(root, '.cache/inventory.json'), 'utf8'));
 const expectedReplaced = catalog.apps.length;
-const expectedAll = inventory.apps.length;
+const expectedAll = new Set([...inventory.apps, ...catalog.apps].map(app => app.package)).size;
 const browser = await chromium.launch({
   executablePath: process.env.CHROME_PATH || '/opt/google/chrome/chrome',
   headless: true,
@@ -22,7 +22,7 @@ try {
   page.on('pageerror', error => errors.push(error.message));
   await page.goto(pathToFileURL(path.join(root, 'build/ui-preview/index.html')).href);
   await page.waitForFunction(count => document.querySelectorAll('.app-row').length === count, expectedReplaced);
-  assert.deepEqual(await page.evaluate(() => window.PCI_CALLS.map(c => c.split(' ').at(-1))), ['snapshot']);
+  assert.equal(await page.evaluate(() => window.PCI_CALLS[0].split(' ').at(-1)), 'packages');
   assert.equal(await page.locator('[aria-selected=true]').innerText(), `已替换 ${expectedReplaced}`);
   assert.equal(await page.locator('.comparison').count(), expectedReplaced);
   assert.equal(await page.locator('.app-reason').first().innerText(), '移除营销装饰 · 补全计划');
@@ -57,7 +57,7 @@ try {
   await page.getByRole('button', { name: '清除图标缓存', exact: true }).click();
   await page.waitForFunction(() => document.querySelector('#cache-message').textContent.includes('图标尚未生效'));
   assert.equal(await page.getByRole('button', { name: '清除图标缓存', exact: true }).isEnabled(), true);
-  assert.deepEqual(await page.evaluate(() => window.PCI_CALLS.map(c => c.split(' ').at(-1))), ['snapshot', 'clear-cache', 'clear-cache']);
+  assert.deepEqual(await page.evaluate(() => window.PCI_CALLS.map(c => c.split(' ').at(-1))), ['packages', 'status', 'clear-cache', 'clear-cache']);
 
   for (const width of [360, 390, 480]) {
     await page.setViewportSize({ width, height: 850 });

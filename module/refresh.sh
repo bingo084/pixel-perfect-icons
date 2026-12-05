@@ -6,6 +6,7 @@ MODE=${1:-manual}
 LAUNCHER=com.google.android.apps.nexuslauncher
 DBDIR=/data/user/0/com.google.android.apps.nexuslauncher/databases
 STATEDIR=/data/adb/pixel-perfect-icons
+MAPPING_READY=${2:-false}
 
 case "$MODE" in manual|auto) ;; *) echo 'Usage: refresh.sh manual|auto'; exit 1 ;; esac
 if [ "$MODE" = auto ] && [ ! -f "$MODDIR/.refresh-pending" ]; then
@@ -15,9 +16,6 @@ if [ "$MODE" = auto ] && { [ -f "$MODDIR/disable" ] || [ -f "$MODDIR/remove" ]; 
     exit 0
 fi
 [ "$(id -u)" = 0 ] || { echo 'Root is required.'; exit 1; }
-[ "$(getprop ro.product.device)" = komodo ] && [ "$(getprop ro.build.version.sdk)" = 37 ] || {
-    echo 'This build requires komodo / API 37.'; exit 1;
-}
 
 # This is a one-time job after installation/update, not a permanent watcher.
 # Leave the pending flag intact if unlock takes more than 30 minutes.
@@ -38,7 +36,9 @@ umask 077
 [ ! -L "$STATEDIR" ] || { echo 'Refusing a symlink state directory.'; exit 1; }
 mkdir -p "$STATEDIR" || exit 1
 chmod 700 "$STATEDIR" || exit 1
-for name in refresh.lock last-refresh.log last-check.log; do
+LOGNAME=last-refresh.log
+[ "$MODE" != auto ] || LOGNAME=last-auto-refresh.log
+for name in refresh.lock "$LOGNAME" last-check.log; do
     [ ! -L "$STATEDIR/$name" ] || { echo 'Refusing a symlink state file.'; exit 1; }
 done
 exec 9>"$STATEDIR/refresh.lock"
@@ -51,27 +51,33 @@ fi
 if [ "$MODE" = auto ] && { [ -f "$MODDIR/disable" ] || [ -f "$MODDIR/remove" ]; }; then
     exit 0
 fi
-: > "$STATEDIR/last-refresh.log"
-log() { printf '%s %s\n' "$(date '+%Y-%m-%d %H:%M:%S')" "$*" | tee -a "$STATEDIR/last-refresh.log"; }
+logfile="$STATEDIR/$LOGNAME"
+: > "$logfile" || exit 1
+log() { printf '%s %s\n' "$(date '+%Y-%m-%d %H:%M:%S')" "$*" | tee -a "$logfile"; }
 log "Starting icon cache refresh: $MODE"
-# The install/update job verifies mappings before invalidating old icons.
-# Manual clearing is a fast path; WebUI status is checked separately.
+# The install/update job checks for at least one working overlay before invalidating old icons.
+# Manual clearing only updates on-device mappings that can follow app updates.
 if [ "$MODE" = auto ]; then
-    if [ -s "$MODDIR/numeric-targets.tsv" ] && ! sh "$MODDIR/numeric.sh" apply; then
-        log 'Numeric mappings are not ready. Cache unchanged; refresh remains pending.'
-        exit 1
+    # Reuse the boot-time result. Retry after unlock only if that attempt failed.
+    if [ "$MAPPING_READY" != true ] && [ -s "$MODDIR/numeric-targets.tsv" ]; then
+        if ! mapping=$(sh "$MODDIR/numeric.sh" apply 2>&1); then
+            printf '%s\n' "$mapping" | tail -c 4096 | tee -a "$logfile"
+            log 'Some numeric mappings are not ready.'
+        fi
     fi
-    if check=$(sh "$MODDIR/check.sh" 2>&1); then
-        check_ok=true
-    else
-        check_ok=false
-    fi
+    check=$(sh "$MODDIR/check.sh" --tsv 2>&1) || :
     printf '%s\n' "$check" | tail -c 32768 > "$STATEDIR/last-check.log"
-    if [ "$check_ok" != true ]; then
+    if ! printf '%s\n' "$check" | awk -F '\t' 'NF == 3 && $2 == "active" { found=1 } END { exit !found }'; then
         printf '%s\n' "$check"
-        log 'Overlays are not ready. Cache unchanged; refresh remains pending.'
+        log 'No active overlays. Cache unchanged; refresh remains pending.'
         exit 1
     fi
+elif [ -s "$MODDIR/numeric-targets.tsv" ]; then
+    for package in $(awk -F '\t' 'NF == 8 && $2 == "*" && $6 == "-" { print $1 }' "$MODDIR/numeric-targets.tsv"); do
+        if ! mapping=$(sh "$MODDIR/numeric.sh" apply "$package" 2>&1); then
+            printf '%s\n' "$mapping" | tail -c 4096 | tee -a "$logfile"
+        fi
+    done
 fi
 
 # Fixed allowlist: none of the launcher*.db layout databases can match.

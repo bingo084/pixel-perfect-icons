@@ -79,10 +79,17 @@ resource 0x7f010002 drawable/b
 
 
 class InstallerTests(unittest.TestCase):
-    def install_simulation(self, version="42", sdk="37", device="komodo"):
+    def install_simulation(self, version="42", sdk="37", device="komodo", legacy_dir=None,
+                           legacy_removed=False):
         with tempfile.TemporaryDirectory() as tmp:
             folder = Path(tmp)
             (folder / "targets.tsv").write_text("example.app\t42\tlocal.overlay\n")
+            if legacy_dir:
+                legacy = folder / legacy_dir / "pixel-clean-icons"
+                legacy.mkdir(parents=True)
+                if legacy_removed:
+                    (legacy / "remove").touch()
+            customize = (ROOT / "module/customize.sh").read_text().replace("/data/adb/", f"{tmp}/")
             script = f'''
 KSU=true
 MODPATH={tmp}
@@ -92,7 +99,7 @@ getprop() {{ case "$1" in ro.product.device) printf '%s' '{device}';; *) printf 
 dumpsys() {{ printf '%s\\n' 'versionCode={version} minSdk=26'; }}
 set_perm_recursive() {{ printf 'PERMISSIONS_APPLIED\\n'; }}
 set_perm() {{ :; }}
-. {ROOT / 'module/customize.sh'}
+{customize}
 [ ! -f "$MODPATH/.refresh-pending" ] || printf 'REFRESH_PENDING\\n'
 '''
             return subprocess.run(["sh", "-c", script], capture_output=True, text=True)
@@ -103,18 +110,33 @@ set_perm() {{ :; }}
         self.assertIn("PERMISSIONS_APPLIED", result.stdout)
         self.assertIn("REFRESH_PENDING", result.stdout)
 
-    def test_changed_app_aborts_before_installation_permissions(self):
-        result = self.install_simulation(version="43")
-        self.assertNotEqual(result.returncode, 0)
-        self.assertIn("changed or is missing", result.stdout)
-        self.assertNotIn("PERMISSIONS_APPLIED", result.stdout)
+    def test_legacy_module_blocks_install_unless_marked_for_removal(self):
+        for folder, message in (("modules", "for uninstall in KernelSU"), ("modules_update", "install or update is pending")):
+            with self.subTest(folder=folder):
+                result = self.install_simulation(legacy_dir=folder)
+                self.assertNotEqual(result.returncode, 0)
+                self.assertIn(message, result.stdout)
+                self.assertNotIn("PERMISSIONS_APPLIED", result.stdout)
+                self.assertNotIn("REFRESH_PENDING", result.stdout)
+
+    def test_legacy_uninstall_and_new_install_can_share_a_reboot(self):
+        result = self.install_simulation(legacy_dir="modules", legacy_removed=True)
+        self.assertEqual(result.returncode, 0, result.stdout)
+        self.assertIn("REFRESH_PENDING", result.stdout)
+
+    def test_install_accepts_android_11_and_later_with_other_models_and_app_versions(self):
+        for sdk in ("30", "36", "37", "38"):
+            with self.subTest(sdk=sdk):
+                result = self.install_simulation(version="43", sdk=sdk, device="pudding")
+                self.assertEqual(result.returncode, 0, result.stdout)
+                self.assertIn("REFRESH_PENDING", result.stdout)
 
     def test_wrong_platform_aborts(self):
-        for sdk, device in [("36", "komodo"), ("37", "other")]:
-            with self.subTest(sdk=sdk, device=device):
-                result = self.install_simulation(sdk=sdk, device=device)
-                self.assertNotEqual(result.returncode, 0)
-                self.assertNotIn("PERMISSIONS_APPLIED", result.stdout)
+        result = self.install_simulation(sdk="29", device="pudding")
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("Android 11 or newer is required", result.stdout)
+        self.assertNotIn("PERMISSIONS_APPLIED", result.stdout)
+        self.assertNotIn("REFRESH_PENDING", result.stdout)
 
     def test_shell_syntax(self):
         for script in (ROOT / "module").glob("*.sh"):
@@ -312,12 +334,16 @@ class QQArtifactTests(unittest.TestCase):
 
 
 class RuntimeCheckerTests(unittest.TestCase):
-    def run_checker(self, value, mode=None, state="STATE_ENABLED", dump_exit=0, lookup_exit=0, mapping=True):
+    def run_checker(self, value, mode=None, state="STATE_ENABLED", dump_exit=0, lookup_exit=0,
+                    mapping=True, packages=("example.app",), alternate_name=False):
         with tempfile.TemporaryDirectory() as tmp:
             folder = Path(tmp)
             (folder / "check.sh").write_bytes((ROOT / "module/check.sh").read_bytes())
-            (folder / "targets.tsv").write_text("example.app\t42\tlocal.overlay\n")
-            (folder / "maps.tsv").write_text("local.overlay\tmipmap/icon\n")
+            (folder / "targets.tsv").write_text("".join(f"{package}\t42\tlocal.overlay\n" for package in packages))
+            maps = "local.overlay\tmipmap/icon\n"
+            if alternate_name:
+                maps += "local.overlay\tdrawable/alternative\n"
+            (folder / "maps.tsv").write_text(maps)
             command = folder / "cmd"
             command.write_text('''#!/bin/sh
 if [ "$2" = dump ]; then
@@ -330,10 +356,12 @@ else
 fi
 ''')
             command.chmod(0o755)
-            env = dict(os.environ, PATH=tmp+os.pathsep+os.environ["PATH"], ICON_LOOKUP_VALUE=value,
+            env = dict(os.environ, TMPDIR=tmp, PATH=tmp+os.pathsep+os.environ["PATH"], ICON_LOOKUP_VALUE=value,
                        ICON_OVERLAY_STATE=state, ICON_DUMP_EXIT=str(dump_exit), ICON_LOOKUP_EXIT=str(lookup_exit),
                        ICON_MAPPING="1" if mapping else "0")
-            return subprocess.run(["sh", str(folder / "check.sh"), *([mode] if mode else [])], capture_output=True, text=True, env=env)
+            result = subprocess.run(["sh", str(folder / "check.sh"), *([mode] if mode else [])], capture_output=True, text=True, env=env)
+            self.assertEqual(list(folder.glob("pixel-icons-status.*")), [])
+            return result
 
     def test_enabled_mapping_with_original_resource_is_not_success(self):
         result = self.run_checker("res/mipmap-anydpi-v26/ic_launcher.xml")
@@ -344,6 +372,20 @@ fi
         result = self.run_checker("res/drawable-anydpi-v26/clean_icon.xml")
         self.assertEqual(result.returncode, 0, result.stdout)
         self.assertIn("Failed overlay/resource checks: 0", result.stdout)
+
+    def test_parallel_status_keeps_every_package_in_input_order(self):
+        packages = tuple(f"example.app{i}" for i in (7, 1, 4, 6, 2, 5))
+        result = self.run_checker("res/drawable-anydpi-v26/clean_icon.xml", "--tsv", packages=packages)
+        self.assertEqual(result.returncode, 0, result.stdout)
+        self.assertEqual(result.stdout.splitlines(), [f"{package}\tactive\t-" for package in packages])
+
+    def test_checker_accepts_one_of_multiple_names_and_reports_no_match(self):
+        for mapping, expected in ((True, "active\t-"), (False, "inactive\tmapping-missing")):
+            with self.subTest(mapping=mapping):
+                result = self.run_checker("res/drawable/clean_icon.xml", "--tsv",
+                                          mapping=mapping, alternate_name=True)
+                self.assertEqual(result.stdout, f"example.app\t{expected}\n")
+                self.assertEqual(result.returncode, 0 if mapping else 1)
 
     def test_webui_state_is_active_only_when_replacement_is_selected(self):
         for value, status, code in [("res/drawable-anydpi-v26/clean_icon.xml", "active", 0),

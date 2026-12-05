@@ -48,6 +48,16 @@ exit {query_exit}""",
         self.assertNotEqual(result.returncode, 0)
         self.assertNotIn("PIXEL_PERFECT_ICONS_V1", result.stdout)
 
+    def test_package_list_does_not_run_resource_checks(self):
+        result = self.snapshot(action="packages")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(result.stdout, "PIXEL_PERFECT_ICONS_V1\ncom.system.launcher\nexample.app\n__OVERLAY_STATES__\n")
+
+    def test_status_can_run_without_querying_launcher_activities(self):
+        result = self.snapshot(action="status", query_exit=1)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(result.stdout, "PIXEL_PERFECT_ICONS_V1\n__OVERLAY_STATES__\nexample.app\tinactive\n")
+
     def test_other_android_users_are_rejected(self):
         result = self.snapshot(user="10")
         self.assertNotEqual(result.returncode, 0)

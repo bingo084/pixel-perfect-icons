@@ -8,7 +8,7 @@ import java.nio.file.Files;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipFile;
 
-/** Android 17 idmap v11 helper. No app code is loaded and no overlay is registered. */
+/** Validates and prepares idmap v11 mappings for the module's overlays. */
 public final class NumericIcons {
     private static final class Mapping {
         byte[] bytes;
@@ -57,9 +57,10 @@ public final class NumericIcons {
         Mapping result = new Mapping();
         result.bytes = Files.readAllBytes(file.toPath());
         ByteBuffer data = ByteBuffer.wrap(result.bytes).order(ByteOrder.LITTLE_ENDIAN);
-        require(word(data) == 0x504d4449 && word(data) == 11, "Unsupported idmap format; Android 17 v11 required");
+        require(word(data) == 0x504d4449 && word(data) == 11, "Unsupported idmap format; v11 required");
         int baseCrc = apkCrc(base);
-        require(expectedCrc.matches("[0-9a-f]{8}") && Integer.parseUnsignedInt(expectedCrc, 16) == baseCrc,
+        require(expectedCrc.equals("-") || (expectedCrc.matches("[0-9a-f]{8}") &&
+                Integer.parseUnsignedInt(expectedCrc, 16) == baseCrc),
                 "Target APK differs from the reviewed scan");
         require(word(data) == baseCrc, "Target APK CRC changed");
         require(word(data) == apkCrc(overlay), "Overlay APK CRC changed");

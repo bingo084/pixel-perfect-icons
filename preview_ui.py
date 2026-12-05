@@ -30,6 +30,11 @@ def main():
             target = "assets/preview-" + package + ".png"
             shutil.copyfile(original, destination / target)
             icons[package] = target
+    sampled = {info["packageName"] for info in infos}
+    for app in catalog["apps"]:
+        if app["package"] not in sampled:
+            infos.append({"packageName": app["package"], "appLabel": app["name"], "userId": 0})
+            sampled.add(app["package"])
     packages = [info["packageName"] for info in infos]
     snapshot = "PIXEL_PERFECT_ICONS_V1\n" + "\n".join(packages) + "\n__OVERLAY_STATES__\n"
     snapshot += "\n".join(package + "\tactive" for package in packages if package in managed) + "\n"
@@ -39,12 +44,21 @@ def main():
 window.PIXEL_PERFECT_ICONS_PREVIEW = true;
 window.PCI_CALLS = [];
 window.PCI_TRANSPORTS = [];
+function snapshotFor(command) {
+  const marker = '__OVERLAY_STATES__\n';
+  const [packages, statuses] = fixture.snapshot.split(marker);
+  if (command.endsWith(' packages')) return packages + marker;
+  if (command.endsWith(' status')) return 'PIXEL_PERFECT_ICONS_V1\n' + marker + statuses;
+  if (command.endsWith(' snapshot')) return fixture.snapshot;
+  return null;
+}
 window.ksu = {
   exec(command, options, callback) {
     window.PCI_CALLS.push(command);
     window.PCI_TRANSPORTS.push('exec');
     setTimeout(() => {
-      if (command.endsWith(' snapshot')) window[callback](0, fixture.snapshot, '');
+      const response = snapshotFor(command);
+      if (response !== null) window[callback](0, response, '');
       else if (command.endsWith(' clear-cache')) {
         if (window.PCI_CLEAR_FAIL) window[callback](1, 'Overlays are not ready.', '');
         else window[callback](0, 'SUCCESS (preview; no operation performed)', '');
@@ -59,11 +73,16 @@ window.ksu = {
       window.PCI_PENDING_CLEAR = callback;
       return;
     }
+    if (text.endsWith(' status') && window.PCI_STATUS_HOLD) {
+      window.PCI_PENDING_STATUS = callback;
+      return;
+    }
     setTimeout(() => {
       const child = window[callback];
       if (!child) return;
-      if (text.endsWith(' snapshot')) {
-        child.stdout.emit('data', fixture.snapshot);
+      const response = snapshotFor(text);
+      if (response !== null) {
+        child.stdout.emit('data', response);
         child.emit('exit', 0);
       } else if (text.endsWith(' clear-cache')) {
         if (window.PCI_CLEAR_FAIL) child.stdout.emit('data', 'Overlays are not ready.');

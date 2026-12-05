@@ -2,8 +2,8 @@
 SKIPMOUNT=false
 
 [ "$KSU" = true ] || abort "This build is for KernelSU."
-[ "$(getprop ro.product.device)" = komodo ] || abort "This build is for Pixel 9 Pro XL (komodo)."
-[ "$(getprop ro.build.version.sdk)" = 37 ] || abort "This build is for Android 17 / API 37."
+# The overlays use android:resourcesMap, introduced in Android 11.
+[ "$(getprop ro.build.version.sdk)" -ge 30 ] 2>/dev/null || abort "Android 11 or newer is required."
 
 legacy=/data/adb/modules/pixel-clean-icons
 legacy_update=/data/adb/modules_update/pixel-clean-icons
@@ -15,14 +15,6 @@ if [ -e "$legacy" ] && [ ! -f "$legacy/remove" ]; then
 fi
 
 [ ! -f /system_ext/overlay/config/config.xml ] || abort "Existing system_ext overlay configuration needs review."
-
-ui_print "Pixel Perfect Icons: checking installed app versions..."
-TAB=$(printf '\t')
-while IFS="$TAB" read -r package expected overlay; do
-    [ -n "$package" ] || continue
-    actual=$(dumpsys package "$package" | sed -n 's/.*versionCode=\([0-9][0-9]*\).*/\1/p' | head -n 1)
-    [ "$actual" = "$expected" ] || abort "$package changed or is missing (expected $expected, found $actual). Re-scan and rebuild."
-done < "$MODPATH/targets.tsv"
 
 if [ -s "$MODPATH/originals.tsv" ]; then
     sh "$MODPATH/capture-originals.sh" || ui_print "Some original previews were unavailable; icon replacement is still installed."
@@ -41,6 +33,6 @@ for apk in "$MODPATH"/system/system_ext/overlay/*.apk; do
     touch "$apk" || abort "Could not update overlay timestamp: $apk"
 done
 printf 'install-or-update\n' > "$MODPATH/.refresh-pending" || abort "Could not schedule icon refresh."
-ui_print "App versions match. Reboot to apply overlays."
+ui_print "Reboot to apply overlays."
 ui_print "After unlock, icon cache refreshes once. Open WebUI for icons and cache clearing."
 ui_print "Only Pixel Launcher icon cache is rebuilt. Desktop layout and app data stay intact."

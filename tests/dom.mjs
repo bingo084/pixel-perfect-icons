@@ -8,7 +8,7 @@ const html = await fs.readFile(path.join(root, 'dist/webui-preview.html'), 'utf8
 const catalog = JSON.parse(await fs.readFile(path.join(root, 'build/module/webroot/catalog.json'), 'utf8'));
 const inventory = JSON.parse(await fs.readFile(path.join(root, '.cache/inventory.json'), 'utf8'));
 const expectedReplaced = catalog.apps.length;
-const expectedAll = inventory.apps.length;
+const expectedAll = new Set([...inventory.apps, ...catalog.apps].map(app => app.package)).size;
 const waitFor = async condition => {
   for (let i = 0; i < 150; i++) {
     if (condition()) return;
@@ -26,7 +26,7 @@ async function open(transform = source => source) {
   return window;
 }
 
-const window = await open();
+const window = await open(code => code.replace('const sdk =', 'window.PCI_STATUS_HOLD = true;\nconst sdk ='));
 const document = window.document;
 const $ = selector => document.querySelector(selector);
 const search = term => {
@@ -35,7 +35,8 @@ const search = term => {
 };
 try {
   await waitFor(() => document.querySelectorAll('.app-row').length === expectedReplaced);
-  assert.deepEqual(Array.from(window.PCI_CALLS, c => c.split(' ').at(-1)), ['snapshot']);
+  await waitFor(() => Boolean(window.PCI_PENDING_STATUS));
+  assert.deepEqual(Array.from(window.PCI_CALLS, c => c.split(' ').at(-1)), ['packages', 'status']);
   assert.equal(document.querySelectorAll('.comparison').length, expectedReplaced);
   assert.equal($('[aria-selected=true]').dataset.filter, 'replaced');
   assert.equal($('.app-reason').textContent, '移除营销装饰 · 补全计划');
@@ -96,7 +97,7 @@ try {
   assert.equal($('#cache-message').textContent, '正在清除图标缓存…');
   assert.equal($('#cache-elapsed').hidden, false);
   // Feedback is set before the command is dispatched, then remains interactive.
-  assert.equal(window.PCI_CALLS.length, 1);
+  assert.equal(window.PCI_CALLS.length, 2);
   await waitFor(() => Boolean(window.PCI_PENDING_CLEAR));
   $('#tab-all').click();
   search('闲鱼');
@@ -112,8 +113,9 @@ try {
   assert.equal($('#cache-status').dataset.tone, 'success');
   assert.equal($('#cache-elapsed').hidden, true);
   assert.equal($('#clear-cache').getAttribute('aria-busy'), 'false');
-  assert.deepEqual(Array.from(window.PCI_CALLS, c => c.split(' ').at(-1)), ['snapshot', 'clear-cache']);
-  assert.deepEqual(Array.from(window.PCI_TRANSPORTS), ['spawn', 'spawn']);
+  assert.deepEqual(Array.from(window.PCI_CALLS, c => c.split(' ').at(-1)), ['packages', 'status', 'clear-cache']);
+  assert.deepEqual(Array.from(window.PCI_TRANSPORTS), ['spawn', 'spawn', 'spawn']);
+  window[window.PCI_PENDING_STATUS].emit('exit', 1);
   window.PCI_CLEAR_FAIL = true;
   $('#clear-cache').click();
   await waitFor(() => $('#cache-message').textContent.includes('图标尚未生效'));
@@ -137,7 +139,7 @@ try {
 const failed = await open(code => code.replace('const sdk =',
   `fixture.snapshot = fixture.snapshot.replace(${JSON.stringify('tv.danmaku.bili\tactive')}, ${JSON.stringify('tv.danmaku.bili\tinactive\tresource-not-selected')});\nconst sdk =`));
 try {
-  await waitFor(() => failed.document.querySelectorAll('.app-row').length === expectedReplaced);
+  await waitFor(() => failed.document.querySelector('.reason-button') !== null);
   const explanation = failed.document.querySelector('.reason-button');
   assert.equal(failed.document.querySelectorAll('.reason-button').length, 1);
   assert.equal(explanation.textContent, '说明');
@@ -172,13 +174,16 @@ window.ksu.exec = function(command, options, callback) {
 const sdk =`));
 try {
   await waitFor(() => paint.document.querySelectorAll('.app-row').length === expectedReplaced);
-  paint.document.querySelector('#clear-cache').click();
-  assert.equal(paint.document.querySelector('#cache-message').textContent, '正在清除图标缓存…');
-  assert.equal(paint.PCI_CALLS.length, 1);
   paint.PCI_FRAMES.shift()();
-  assert.equal(paint.PCI_CALLS.length, 1);
   paint.PCI_FRAMES.shift()();
   await waitFor(() => paint.PCI_CALLS.length === 2);
+  paint.document.querySelector('#clear-cache').click();
+  assert.equal(paint.document.querySelector('#cache-message').textContent, '正在清除图标缓存…');
+  assert.equal(paint.PCI_CALLS.length, 2);
+  paint.PCI_FRAMES.shift()();
+  assert.equal(paint.PCI_CALLS.length, 2);
+  paint.PCI_FRAMES.shift()();
+  await waitFor(() => paint.PCI_CALLS.length === 3);
   assert.equal(paint.PCI_FEEDBACK_AT_CALL, '正在清除图标缓存…');
   await waitFor(() => paint.document.querySelector('#cache-status').dataset.tone === 'success');
 } finally {
@@ -193,6 +198,7 @@ await fs.writeFile(path.join(root, 'build/ui-preview/dom-results.json'), JSON.st
   unified_row_structure: 'passed', untouched_replacement_slot: 'dash_not_duplicate_icon',
   unadapted_apps_have_no_explanation: true, explanation_only_for_failed_replacements: 'passed',
   cache_button_progress_success_failure: 'passed', double_click: 'one_request', no_clear_on_open: true,
+  list_usable_while_status_pending: 'passed',
   async_spawn_transport: 'passed', feedback_before_dispatch: 'passed',
   legacy_feedback_painted_before_exec: 'passed',
   elapsed_time_and_interactive_page: 'passed', persistent_result: 'passed',

@@ -27,7 +27,11 @@ class RefreshTests(unittest.TestCase):
         script = script.replace("DBDIR=/data/user/0/com.google.android.apps.nexuslauncher/databases", f"DBDIR={self.db}")
         script = script.replace("STATEDIR=/data/adb/pixel-perfect-icons", f"STATEDIR={self.state}")
         (self.module / "refresh.sh").write_text(script)
-        (self.module / "check.sh").write_text('printf "RESOURCE_CHECK\\n"; exit "${CHECK_EXIT:-0}"\n')
+        (self.module / "check.sh").write_text(
+            'printf "RESOURCE_CHECK\\n"\n'
+            '[ "${CHECK_EXIT:-0}" -eq 0 ] || exit "$CHECK_EXIT"\n'
+            'printf "example.app\\tactive\\t-\\n"\n'
+        )
         self.pending = self.module / ".refresh-pending"
         self.pending.touch()
         for name in CACHE_FILES + ["launcher.db", "launcher_5_by_6.db", "widgetpreviews.db", "app_icons.db-extra"]:
@@ -79,11 +83,41 @@ esac''')
         first = self.run_script("boot-completed.sh", LOCKED="1")
         self.assertEqual(first.returncode, 0, first.stdout)
         self.assertEqual(self.events(), ["WAIT", "STOP", "HOME"])
-        old_log = (self.state / "last-refresh.log").read_bytes()
+        old_log = (self.state / "last-auto-refresh.log").read_bytes()
         second = self.run_script("boot-completed.sh")
         self.assertEqual(second.returncode, 0, second.stdout)
         self.assertEqual(self.events(), ["WAIT", "STOP", "HOME"])
-        self.assertEqual((self.state / "last-refresh.log").read_bytes(), old_log)
+        self.assertEqual((self.state / "last-auto-refresh.log").read_bytes(), old_log)
+
+    def test_auto_reuses_successful_boot_time_mapping(self):
+        (self.module / "numeric-targets.tsv").write_text("example.app\n")
+        (self.module / "numeric.sh").write_text('echo MAPPING >> "$TEST_ROOT/events"; exit 0\n')
+        result = self.run_script("boot-completed.sh", LOCKED="1")
+        self.assertEqual(result.returncode, 0, result.stdout)
+        self.assertEqual(self.events(), ["MAPPING", "WAIT", "STOP", "HOME"])
+        self.assertIn("RESOURCE_CHECK", (self.state / "last-check.log").read_text())
+        self.assertFalse(self.pending.exists())
+
+    def test_refresh_can_skip_unmatched_overlays_on_other_models(self):
+        self.mock("getprop", 'case "$1" in ro.product.device) echo pudding;; *) echo 37;; esac')
+        checker = self.module / "check.sh"
+        checker.write_text('printf "example.one\\tinactive\\tmapping-missing\\n"; exit 1\n')
+        result = self.run_script("boot-completed.sh")
+        self.assertNotEqual(result.returncode, 0)
+        self.assert_cache_unchanged()
+        checker.write_text('printf "example.one\\tinactive\\tmapping-missing\\nexample.two\\tactive\\t-\\n"; exit 1\n')
+        result = self.run_script("boot-completed.sh")
+        self.assertEqual(result.returncode, 0, result.stdout)
+        self.assertEqual(self.events(), ["STOP", "HOME"])
+        self.assertFalse(self.pending.exists())
+
+    def test_auto_retries_failed_boot_time_mapping_after_unlock(self):
+        (self.module / "numeric-targets.tsv").write_text("example.app\n")
+        (self.module / "numeric.sh").write_text('echo MAPPING >> "$TEST_ROOT/events"; test -f "$TEST_ROOT/unlocked"\n')
+        result = self.run_script("boot-completed.sh", LOCKED="1")
+        self.assertEqual(result.returncode, 0, result.stdout)
+        self.assertEqual(self.events(), ["MAPPING", "WAIT", "MAPPING", "STOP", "HOME"])
+        self.assertFalse(self.pending.exists())
 
     def test_manual_refresh_works_without_an_install_pending_flag(self):
         self.pending.unlink()
@@ -91,13 +125,50 @@ esac''')
         self.assertEqual(result.returncode, 0, result.stdout)
         self.assertEqual(self.events(), ["STOP", "HOME"])
 
-    def test_numeric_mapping_failure_keeps_cache_and_pending_flag(self):
+    def test_manual_refresh_skips_mapping_and_resource_checks(self):
+        (self.module / "numeric-targets.tsv").write_text("example.app\n")
+        (self.module / "numeric.sh").write_text('echo MAPPING >> "$TEST_ROOT/events"; exit 1\n')
+        (self.module / "check.sh").write_text('echo CHECK >> "$TEST_ROOT/events"; exit 1\n')
+        result = self.run_script("ui.sh", "clear-cache")
+        self.assertEqual(result.returncode, 0, result.stdout)
+        self.assertEqual(self.events(), ["STOP", "HOME"])
+        for name in CACHE_FILES:
+            self.assertFalse((self.db / name).exists())
+        self.assertFalse(self.pending.exists())
+        self.assertFalse((self.state / "last-check.log").exists())
+
+    def test_manual_refresh_applies_only_automatic_mappings_before_stopping_home(self):
+        (self.module / "numeric-targets.tsv").write_text(
+            "example.old\t23\toverlay\tseed\ttarget\tcrc\tfrom\tto\n"
+            "example.app\t*\toverlay\tdrawable/logo\t-\t-\tfrom\tto\n"
+        )
+        (self.module / "numeric.sh").write_text('echo "$1 $2" >> "$TEST_ROOT/events"\n')
+        (self.module / "check.sh").write_text('echo CHECK >> "$TEST_ROOT/events"; exit 1\n')
+        result = self.run_script("ui.sh", "clear-cache")
+        self.assertEqual(result.returncode, 0, result.stdout)
+        self.assertEqual(self.events(), ["apply example.app", "STOP", "HOME"])
+
+    def test_numeric_mapping_failure_keeps_cache_when_no_other_overlay_is_active(self):
         (self.module / "numeric-targets.tsv").write_text("example.app\n")
         (self.module / "numeric.sh").write_text("echo 'Unsupported idmap format'; exit 1\n")
-        result = self.run_script(mode="auto")
+        result = self.run_script(mode="auto", CHECK_EXIT="1")
         self.assertNotEqual(result.returncode, 0)
         self.assert_cache_unchanged()
         self.assertEqual(self.events(), [])
+        auto_log = self.state / "last-auto-refresh.log"
+        failure = auto_log.read_text()
+        self.assertIn("Unsupported idmap format", failure)
+        result = self.run_script("ui.sh", "clear-cache")
+        self.assertEqual(result.returncode, 0, result.stdout)
+        self.assertEqual(auto_log.read_text(), failure)
+
+    def test_numeric_mapping_failure_does_not_block_other_overlays(self):
+        (self.module / "numeric-targets.tsv").write_text("example.app\n")
+        (self.module / "numeric.sh").write_text("exit 1\n")
+        result = self.run_script("boot-completed.sh")
+        self.assertEqual(result.returncode, 0, result.stdout)
+        self.assertEqual(self.events(), ["STOP", "HOME"])
+        self.assertFalse(self.pending.exists())
 
     def test_ordinary_boot_maintains_numeric_mapping_without_clearing_cache(self):
         self.pending.unlink()

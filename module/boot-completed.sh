@@ -3,8 +3,11 @@
 # Icon-cache clearing still happens only after installation/update.
 MODDIR=${0%/*}
 [ ! -f "$MODDIR/disable" ] && [ ! -f "$MODDIR/remove" ] || exit 0
-if [ -s "$MODDIR/numeric-targets.tsv" ]; then
-    sh "$MODDIR/numeric.sh" apply || exit 1
+mapping_ready=true
+if [ -s "$MODDIR/numeric-targets.tsv" ] && ! sh "$MODDIR/numeric.sh" apply; then
+    mapping_ready=false
 fi
-[ -f "$MODDIR/.refresh-pending" ] || exit 0
-exec sh "$MODDIR/refresh.sh" auto
+if [ -f "$MODDIR/.refresh-pending" ]; then
+    exec sh "$MODDIR/refresh.sh" auto "$mapping_ready"
+fi
+[ "$mapping_ready" = true ]

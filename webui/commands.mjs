@@ -1,6 +1,6 @@
 // The native exec bridge waits for completion. Prefer spawn so WebView stays responsive.
 const SCRIPT = '/data/adb/modules/pixel-perfect-icons/ui.sh';
-const ACTIONS = new Set(['snapshot', 'clear-cache']);
+const ACTIONS = new Set(['packages', 'status', 'snapshot', 'clear-cache']);
 let sequence = 0;
 
 function commandError(code, message) {

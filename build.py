@@ -88,7 +88,7 @@ def build_overlay(app, target, tools, framework, key, env):
                                            f"{{{ANDROID}}}versionName": VERSION})
     # A high APK minSdk collapses v26 configurations to their unversioned forms.
     # Those would lose against the target's original anydpi-v26 icon at runtime.
-    # Installation remains restricted to Android 17 by customize.sh.
+    # customize.sh enforces the Android 11 minimum for resourcesMap.
     ET.SubElement(manifest, "uses-sdk", {f"{{{ANDROID}}}minSdkVersion": "24", f"{{{ANDROID}}}targetSdkVersion": "37"})
     ET.SubElement(manifest, "application", {f"{{{ANDROID}}}hasCode": "false", f"{{{ANDROID}}}label": DISPLAY_NAME})
     ET.SubElement(manifest, "overlay", {f"{{{ANDROID}}}targetPackage": app["package"],
@@ -278,7 +278,7 @@ def main():
     manifest = {"version": VERSION, "upstream": spec["upstream"], "device": spec["device"], "apps": details}
     (build / "manifest.json").write_text(json.dumps(manifest, ensure_ascii=False, indent=2) + "\n")
     (build / "module.prop").write_text(f"id={MODULE_ID}\nname={DISPLAY_NAME}\nversion={VERSION}\nversionCode={VERSION_CODE}\n"
-        f"author=Bingo\ndescription=Original color icons without marketing badges; {len(details)} apps, Pixel 9 Pro XL Android 17.\n")
+        f"author=Bingo\ndescription=Original color icons without marketing badges; {len(details)} apps, Android 11+ / Pixel Launcher.\n")
     shutil.copy2(ROOT / "THIRD_PARTY.md", build / "THIRD_PARTY.md")
     dist = ROOT / "dist"
     dist.mkdir(exist_ok=True)

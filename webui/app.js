@@ -8,6 +8,7 @@ const preview = window.PIXEL_PERFECT_ICONS_PREVIEW === true;
 let apps = [];
 let filter = 'replaced';
 let busy = false;
+let checkingStatus = false;
 
 $('#preview-badge').hidden = !preview;
 for (let i = 0; i < 5; i++) {
@@ -57,7 +58,7 @@ function row(app) {
   const status = document.createElement('span');
   status.className = `status ${app.managed ? app.status : 'untouched'}`;
   status.textContent = app.managed ? (preview ? '预览' :
-    { active: '已生效', inactive: '未生效', unknown: '未确认' }[app.status]) : '未替换';
+    { active: '已生效', inactive: '未生效', unknown: checkingStatus ? '确认生效中…' : '未确认' }[app.status]) : '未替换';
   metadata.append(status);
   if (app.explanation) {
     const button = document.createElement('button');
@@ -183,20 +184,41 @@ $('#clear-cache').addEventListener('click', async () => {
   }
 });
 
+function showApps(snapshot, infos, catalog) {
+  apps = makeApps(snapshot, infos, catalog);
+  render();
+}
+
+async function loadStatuses(snapshot, infos, catalog) {
+  await paintFeedback();
+  let updated = snapshot;
+  try {
+    const result = await runModuleCommand('status', { exec });
+    if (result.errno === 0) {
+      const { states, issues } = parseSnapshot(result.stdout);
+      updated = { ...snapshot, states, issues };
+    }
+  } catch {
+    // The list remains usable when resource status cannot be confirmed.
+  }
+  checkingStatus = false;
+  showApps(updated, infos, catalog);
+}
+
 async function start() {
   try {
     if (!bridge) throw new Error('请从 KernelSU 打开此界面');
-    const response = await fetch('./catalog.json');
+    const [response, result] = await Promise.all([fetch('./catalog.json'), runModuleCommand('packages', { exec })]);
     if (!response.ok) throw new Error('图标清单读取失败');
     const catalog = await response.json();
-    const result = await runModuleCommand('snapshot', { exec });
     if (result.errno !== 0) throw new Error(/Owner user/.test(result.stderr) ? '请切换到机主用户后打开' : '应用列表读取失败，请重新打开界面');
     const snapshot = parseSnapshot(result.stdout);
     const infos = pm.support ? pm.getPackagesInfo(snapshot.packages) : getPackagesInfo(snapshot.packages);
     if (snapshot.packages.length && !infos.length) throw new Error('无法读取应用信息，请更新 KernelSU 管理器');
-    apps = makeApps(snapshot, infos, catalog);
-    render();
+    checkingStatus = true;
+    showApps(snapshot, infos, catalog);
     $('#clear-cache').disabled = false;
+    void loadStatuses(snapshot, infos, catalog);
   } catch (error) {
     $('#summary').textContent = '暂时无法读取应用';
     $('#load-error').textContent = error.code === 'TIMEOUT' ? '应用列表读取超时，请重新打开界面' :
