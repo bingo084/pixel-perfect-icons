@@ -592,13 +592,13 @@
     {
       "package": "com.wudaokou.hippo",
       "label": "盒马",
-      "version_code": "378",
-      "version_name": "8.13.1",
+      "version_code": "380",
+      "version_name": "8.14.0",
       "has_overlayable": false,
       "roots": [
         {
           "id": "@0x7f080165",
-          "name": "drawable/a4x",
+          "name": "drawable/a4y",
           "configs": [
             "hdpi",
             "xhdpi",
@@ -611,17 +611,26 @@
         "0": "35666f574be7225d1d46147e4812bfc12f10fbe3",
         "1": "a01f9f69968b4b67181cb95a113f27b0f10cf0c6"
       },
-      "alternate_roots": [
+      "seed_roots": [
         {
-          "id": "@0x7f080166",
-          "name": "drawable/app_icon",
+          "id": "@0x7f080459",
+          "name": "drawable/hm_replacement_small",
           "configs": [
-            "hdpi",
-            "xhdpi",
-            "xxhdpi"
+            ""
           ]
         }
-      ]
+      ],
+      "mapping_mode": "numeric-idmap-v11",
+      "numeric_target_apk": "base.apk",
+      "bootstrap_artwork": {
+        "file": ".cache/device/com.wudaokou.hippo/files/res/drawable/hm_replacement_small.webp",
+        "sha256": "0969b722e8e71d07d7748c1137c85e07ee72700ef495d8ee70f978302974dded",
+        "entry": "res/drawable/hm_replacement_small.webp",
+        "config": "",
+        "source_resource": "@0x7f080459",
+        "source_name": "drawable/hm_replacement_small",
+        "apk": "base.apk"
+      }
     },
     {
       "package": "com.xiaomi.smarthome",

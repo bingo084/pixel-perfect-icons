@@ -59,17 +59,15 @@
     "foreground_scale": 0.85
   },
   "com.wudaokou.hippo": {
-    "alternate_roots": [
-      {
-        "id": "@0x7f080166",
-        "name": "drawable/app_icon",
-        "configs": [
-          "hdpi",
-          "xhdpi",
-          "xxhdpi"
-        ]
-      }
-    ]
+    "bootstrap_resource": {
+      "id": "@0x7f080459",
+      "name": "drawable/hm_replacement_small"
+    },
+    "numeric_target": {
+      "id": "@0x7f080165",
+      "name": "drawable/a4y",
+      "apk": "base.apk"
+    }
   },
   "com.hpbr.bosszhipin": {
     "foreground_scale": 0.85

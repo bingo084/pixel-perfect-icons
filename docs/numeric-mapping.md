@@ -8,9 +8,10 @@
 | 闲鱼 | `drawable/appicon_skin_default_badge` | 拆分包中的普通桌面入口 |
 | 招商银行 | `drawable/aboutbank_version_cmb_logo` | 拆分包中的桌面入口 |
 | 高德地图 | `drawable/auth_logo` | 拆分包中的桌面入口 |
+| 盒马 | `drawable/hm_replacement_small` | 普通桌面入口 |
 | 抖音 | `drawable/ic_s_s_douyin` | 普通桌面入口的主题图标 |
 
-招行、高德和抖音的初始映射使用已核对的主包位图副本 `clean_seed`，保留原图字节和密度。校准后，实际桌面 ID 选中 `clean_icon`，初始资源恢复原有读取路径。抖音另外比较原 APK 和候选图标的彩色前后景渲染，颜色或图案变化时保留原映射。应用改名或删除了初始资源、系统无法生成对应 idmap 时，需要重新检查该应用。
+招行、高德、盒马和抖音的初始映射使用已核对的主包位图副本 `clean_seed`，保留原图字节和密度。校准后，实际桌面 ID 选中 `clean_icon`，初始资源恢复原有读取路径。抖音另外比较原 APK 和候选图标的彩色前后景渲染，颜色或图案变化时保留原映射。应用改名或删除了初始资源、系统无法生成对应 idmap 时，需要重新检查该应用。
 
 闲鱼的「新朋友」入口 `drawable/appicon_skin_new_friend` 使用独立的按名 RRO。它处于启用状态并实际读到替换图标时，模块直接使用这条映射。高德等应用的启动 Activity 未声明图标时继承 ApplicationInfo 图标。
 
@@ -21,6 +22,7 @@
 /data/resource-cache/system_ext@overlay@local.pixelperfecticons.com_taobao_idlefish.apk@idmap
 /data/resource-cache/system_ext@overlay@local.pixelperfecticons.cmb_pb.apk@idmap
 /data/resource-cache/system_ext@overlay@local.pixelperfecticons.com_autonavi_minimap.apk@idmap
+/data/resource-cache/system_ext@overlay@local.pixelperfecticons.com_wudaokou_hippo.apk@idmap
 /data/resource-cache/system_ext@overlay@local.pixelperfecticons.com_ss_android_ugc_aweme.apk@idmap
 ```
 

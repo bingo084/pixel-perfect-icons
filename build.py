@@ -20,8 +20,8 @@ from cleanicons.artwork import bitmap_background, bitmap_source, bootstrap_sourc
 
 ROOT = Path(__file__).resolve().parent
 ANDROID = "http://schemas.android.com/apk/res/android"
-VERSION = "0.4.17"
-VERSION_CODE = 417
+VERSION = "0.4.18"
+VERSION_CODE = 418
 MODULE_ID = "pixel-perfect-icons"
 ARCHIVE_NAME = MODULE_ID
 DISPLAY_NAME = "Pixel Perfect Icons"

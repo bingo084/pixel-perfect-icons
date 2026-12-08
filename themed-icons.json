@@ -51,7 +51,7 @@
   },
   "com.wudaokou.hippo": {
     "label": "盒马",
-    "version_code": "378",
+    "version_code": "380",
     "theme_only": false,
     "reason": "修正明暗方向",
     "source": "原图适配",

@@ -278,7 +278,7 @@ class SplitLauncherArtifactTests(unittest.TestCase):
 
     def test_bootstrap_preserves_original_bytes_density_and_changes_to_the_actual_icon(self):
         rows = {row.split('\t')[0]: row.split('\t') for row in (ROOT / 'build/module/numeric-targets.tsv').read_text().splitlines()}
-        for package in self.packages:
+        for package in [*self.packages, 'com.wudaokou.hippo']:
             with self.subTest(package=package):
                 app = self.apps[package]
                 apk = ROOT / 'build/overlays' / package / 'overlay.apk'
