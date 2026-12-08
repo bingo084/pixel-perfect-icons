@@ -36,6 +36,8 @@ const search = term => {
 try {
   await waitFor(() => document.querySelectorAll('.app-row').length === expectedReplaced);
   await waitFor(() => Boolean(window.PCI_PENDING_STATUS));
+  const initialStatus = window[window.PCI_PENDING_STATUS];
+  const initialStatusId = window.PCI_PENDING_STATUS;
   assert.deepEqual(Array.from(window.PCI_CALLS, c => c.split(' ').at(-1)), ['packages', 'status']);
   assert.equal(document.querySelectorAll('.comparison').length, expectedReplaced);
   assert.equal($('[aria-selected=true]').dataset.filter, 'replaced');
@@ -76,7 +78,7 @@ try {
     assert.equal(row.querySelectorAll('.comparison > .icon').length, 2);
     assert.equal(row.querySelector('.icon-empty').textContent, '—');
     assert.equal(row.querySelector('.arrow').textContent, '');
-    assert.equal(row.querySelector('.status').textContent, '未替换');
+    assert.equal(row.querySelector('.status').textContent, '未适配');
     assert.equal(row.querySelector('.app-reason'), null);
   }
   search('网易云');
@@ -96,7 +98,8 @@ try {
   assert.equal(document.querySelectorAll('.app-row').length, 1);
   search('');
   $('#tab-replaced').dispatchEvent(new window.KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }));
-  assert.equal($('[aria-selected=true]').dataset.filter, 'untouched');
+  assert.equal($('[aria-selected=true]').dataset.filter, 'inactive');
+  assert.equal($('#empty-message').textContent, '正在检查覆盖状态…');
   window.PCI_CLEAR_HOLD = true;
   $('#clear-cache').click();
   $('#clear-cache').click();
@@ -108,10 +111,9 @@ try {
   // Feedback is set before the command is dispatched, then remains interactive.
   assert.equal(window.PCI_CALLS.length, 2);
   await waitFor(() => Boolean(window.PCI_PENDING_CLEAR));
-  $('#tab-all').click();
-  search('闲鱼');
-  assert.equal($('.app-name').textContent, '闲鱼');
-  search('');
+  $('#tab-inactive').click();
+  search('tv.danmaku.bili');
+  assert.equal($('#empty-message').textContent, '正在检查覆盖状态…');
   await new Promise(resolve => setTimeout(resolve, 1100));
   assert.match($('#cache-elapsed').textContent, /已用时 [1-9]\d* 秒/);
   window[window.PCI_PENDING_CLEAR].stdout.emit('data', 'SUCCESS (preview)');
@@ -122,14 +124,37 @@ try {
   assert.equal($('#cache-status').dataset.tone, 'success');
   assert.equal($('#cache-elapsed').hidden, true);
   assert.equal($('#clear-cache').getAttribute('aria-busy'), 'false');
-  assert.deepEqual(Array.from(window.PCI_CALLS, c => c.split(' ').at(-1)), ['packages', 'status', 'clear-cache']);
-  assert.deepEqual(Array.from(window.PCI_TRANSPORTS), ['spawn', 'spawn', 'spawn']);
-  window[window.PCI_PENDING_STATUS].emit('exit', 1);
+  await waitFor(() => window.PCI_PENDING_STATUS !== initialStatusId);
+  assert.deepEqual(Array.from(window.PCI_CALLS, c => c.split(' ').at(-1)), ['packages', 'status', 'clear-cache', 'status']);
+  assert.deepEqual(Array.from(window.PCI_TRANSPORTS), ['spawn', 'spawn', 'spawn', 'spawn']);
+  const refreshed = window[window.PCI_PENDING_STATUS];
+  refreshed.stdout.emit('data', 'PIXEL_PERFECT_ICONS_V1\n__OVERLAY_STATES__\ntv.danmaku.bili\tinactive\tresource-not-selected\ncom.taobao.taobao\tunknown');
+  refreshed.emit('exit', 0);
+  await waitFor(() => $('[data-count="inactive"]').textContent === '1');
+  assert.equal($('.status.inactive').textContent, '未生效');
+  assert.equal($('[aria-selected=true]').dataset.filter, 'inactive');
+  assert.equal($('#search').value, 'tv.danmaku.bili');
+  initialStatus.stdout.emit('data', 'PIXEL_PERFECT_ICONS_V1\n__OVERLAY_STATES__\ntv.danmaku.bili\tactive');
+  initialStatus.emit('exit', 0);
+  await new Promise(resolve => setTimeout(resolve, 0));
+  assert.equal($('[data-count="inactive"]').textContent, '1');
   window.PCI_CLEAR_FAIL = true;
   $('#clear-cache').click();
   await waitFor(() => $('#cache-message').textContent.includes('图标尚未生效'));
   assert.equal($('#clear-cache').disabled, false);
   assert.equal($('#cache-status').dataset.tone, 'error');
+  assert.equal(window.PCI_CALLS.at(-1).split(' ').at(-1), 'clear-cache');
+
+  window.PCI_CLEAR_FAIL = false;
+  const refreshedStatusId = window.PCI_PENDING_STATUS;
+  $('#clear-cache').click();
+  await waitFor(() => window.PCI_PENDING_STATUS !== refreshedStatusId);
+  const recovered = window[window.PCI_PENDING_STATUS];
+  recovered.stdout.emit('data', 'PIXEL_PERFECT_ICONS_V1\n__OVERLAY_STATES__\ntv.danmaku.bili\tactive');
+  recovered.emit('exit', 0);
+  await waitFor(() => $('[data-count="inactive"]').textContent === '0');
+  assert.equal(document.querySelectorAll('.app-row').length, 0);
+  assert.equal($('#empty-message').textContent, '暂无已确认未生效的图标');
 } finally {
   window.happyDOM.abort();
   window.close();
@@ -207,7 +232,7 @@ await fs.writeFile(path.join(root, 'build/ui-preview/dom-results.json'), JSON.st
   unified_row_structure: 'passed', untouched_replacement_slot: 'dash_not_duplicate_icon',
   unadapted_apps_have_no_explanation: true, explanation_only_for_failed_replacements: 'passed',
   cache_button_progress_success_failure: 'passed', double_click: 'one_request', no_clear_on_open: true,
-  list_usable_while_status_pending: 'passed',
+  list_usable_while_status_pending: 'passed', refresh_after_clear_and_stale_status: 'passed',
   async_spawn_transport: 'passed', feedback_before_dispatch: 'passed',
   legacy_feedback_painted_before_exec: 'passed',
   elapsed_time_and_interactive_page: 'passed', persistent_result: 'passed',

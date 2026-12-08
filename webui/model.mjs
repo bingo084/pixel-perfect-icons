@@ -66,7 +66,13 @@ export function safeAsset(path) {
 
 export function filterApps(apps, filter, query) {
   const term = query.trim().normalize('NFKC').toLocaleLowerCase();
-  return apps.filter(app => (filter === 'all' || app.managed === (filter === 'replaced')) &&
+  const include = {
+    all: () => true,
+    replaced: app => app.managed,
+    inactive: app => app.managed && app.status === 'inactive',
+    untouched: app => !app.managed,
+  }[filter];
+  return apps.filter(app => include(app) &&
     `${app.name}\n${app.package}`.normalize('NFKC').toLocaleLowerCase().includes(term));
 }
 

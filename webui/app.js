@@ -12,7 +12,9 @@ let appsByMode = {};
 let mode = 'color';
 let filter = 'replaced';
 let busy = false;
-let checkingStatus = false;
+let inventory;
+let statusPhase = 'checking';
+let statusRequest = 0;
 
 $('#preview-badge').hidden = !preview;
 for (let i = 0; i < 5; i++) {
@@ -61,9 +63,9 @@ function row(app) {
   }
   const status = document.createElement('span');
   status.className = `status ${app.managed ? app.status : 'untouched'}`;
-  status.textContent = app.managed ? (preview ? '预览' :
+  status.textContent = app.managed ?
     { active: mode === 'themed' ? '覆盖已生效' : '已生效', inactive: '未生效',
-      unknown: checkingStatus ? '确认生效中…' : '未确认' }[app.status]) : '未替换';
+      unknown: statusPhase === 'checking' ? '检查中…' : '未确认' }[app.status] : '未适配';
   metadata.append(status);
   if (app.explanation) {
     const button = document.createElement('button');
@@ -95,7 +97,7 @@ function row(app) {
     after.className = 'icon icon-empty';
     after.textContent = '—';
     after.setAttribute('role', 'img');
-    after.setAttribute('aria-label', '未替换');
+    after.setAttribute('aria-label', '未适配');
   }
   comparison.append(before, arrow, after);
   item.append(info, comparison);
@@ -103,23 +105,37 @@ function row(app) {
 }
 
 function render() {
-  const visible = filterApps(apps, filter, $('#search').value);
+  const query = $('#search').value;
+  const visible = filterApps(apps, filter, query);
+  const replaced = apps.filter(app => app.managed).length;
+  const active = apps.filter(app => app.status === 'active').length;
+  const inactive = apps.filter(app => app.status === 'inactive').length;
+  const unknown = replaced - active - inactive;
+  const statusSummary = { checking: '正在检查覆盖状态…', unavailable: '暂时无法确认覆盖状态' }[statusPhase];
   $('#app-list').replaceChildren(...visible.map(row));
   $('#app-list').setAttribute('aria-busy', 'false');
   $('#app-list').setAttribute('aria-labelledby', `tab-${filter}`);
   $('#empty').hidden = visible.length > 0;
-  $('#empty-message').textContent = $('#search').value.trim() ? '没有找到应用' : (filter === 'replaced' ? '暂无替换图标' : '暂无应用');
+  if (filter === 'inactive' && !inactive) {
+    $('#empty-message').textContent = statusSummary ||
+      (unknown ? '暂无已确认未生效的图标' : '暂无未生效的图标');
+  } else {
+    $('#empty-message').textContent = query.trim() ? '没有找到应用' : '暂无应用';
+  }
   $('#list-caption').textContent = `${visible.length} 个应用`;
   const comparisons = visible.some(app => app.managed);
   $('#comparison-label').hidden = visible.length === 0;
   $('#source-note').hidden = !comparisons && (mode === 'color' || visible.length === 0);
   $('#source-note').textContent = mode === 'color' ? '原图为适配时的应用图标' :
     '主题预览随界面切换浅色和深色。未适配的条目显示应用图标。';
-  const replaced = apps.filter(app => app.managed).length;
-  for (const [key, count] of Object.entries({ replaced, untouched: apps.length - replaced, all: apps.length })) {
-    $(`[data-count="${key}"]`).textContent = count;
+  for (const [key, count] of Object.entries({
+    replaced, inactive: statusPhase === 'ready' ? inactive : '—', untouched: apps.length - replaced, all: apps.length,
+  })) {
+    $(`[data-count="${key}"]`).textContent = String(count);
   }
-  $('#summary').textContent = mode === 'color' ? `已替换 ${replaced} 个应用图标` : `已适配 ${replaced} 个主题图标`;
+  $('#tab-inactive').classList.toggle('has-failures', inactive > 0);
+  $('#summary').textContent = statusSummary ||
+    [`已生效 ${active}`, unknown ? `未确认 ${unknown}` : ''].filter(Boolean).join(' · ');
 }
 
 function setFilter(next) {
@@ -171,7 +187,7 @@ $('#close-dialog').addEventListener('click', () => $('#reason-dialog').close());
 $('#reason-dialog').addEventListener('click', event => { if (event.target === $('#reason-dialog')) $('#reason-dialog').close(); });
 
 $('#clear-cache').addEventListener('click', async () => {
-  if (!bridge || busy) return;
+  if (!inventory || busy) return;
   busy = true;
   $('#clear-cache').disabled = true;
   $('#clear-cache').setAttribute('aria-busy', 'true');
@@ -187,6 +203,7 @@ $('#clear-cache').addEventListener('click', async () => {
     const result = await runModuleCommand('clear-cache', { exec });
     if (result.errno !== 0) throw new Error(cacheError(`${result.stdout}\n${result.stderr}`));
     cacheMessage(preview ? '预览模式：未执行清除' : '图标缓存已清除，返回桌面查看', 'success');
+    void loadStatuses();
   } catch (error) {
     const message = error.code === 'TIMEOUT' ? '暂未收到清除结果，请稍后查看桌面' :
       error.code === 'START' ? '清除请求未能启动，请重试' : error.code ? '清除失败，请稍后重试' : error.message || '清除失败，请稍后重试';
@@ -207,19 +224,27 @@ function showApps(snapshot, infos, catalog) {
   render();
 }
 
-async function loadStatuses(snapshot, infos, catalog) {
+async function loadStatuses() {
+  const request = ++statusRequest;
+  const { snapshot, infos, catalog } = inventory;
+  statusPhase = 'checking';
+  showApps(snapshot, infos, catalog);
   await paintFeedback();
+  if (request !== statusRequest) return;
   let updated = snapshot;
+  let phase = 'unavailable';
   try {
     const result = await runModuleCommand('status', { exec });
     if (result.errno === 0) {
       const { states, issues } = parseSnapshot(result.stdout);
       updated = { ...snapshot, states, issues };
+      if (states.size) phase = 'ready';
     }
   } catch {
     // The list remains usable when resource status cannot be confirmed.
   }
-  checkingStatus = false;
+  if (request !== statusRequest) return;
+  statusPhase = phase;
   showApps(updated, infos, catalog);
 }
 
@@ -233,11 +258,10 @@ async function start() {
     const snapshot = parseSnapshot(result.stdout);
     const infos = pm.support ? pm.getPackagesInfo(snapshot.packages) : getPackagesInfo(snapshot.packages);
     if (snapshot.packages.length && !infos.length) throw new Error('无法读取应用信息，请更新 KernelSU 管理器');
-    checkingStatus = true;
+    inventory = { snapshot, infos, catalog };
     for (const button of modeButtons) button.disabled = false;
-    showApps(snapshot, infos, catalog);
     $('#clear-cache').disabled = false;
-    void loadStatuses(snapshot, infos, catalog);
+    void loadStatuses();
   } catch (error) {
     $('#summary').textContent = '暂时无法读取应用';
     $('#load-error').textContent = error.code === 'TIMEOUT' ? '应用列表读取超时，请重新打开界面' :

@@ -32,13 +32,25 @@ test('unreplaced apps have no explanation, even with notes from an older catalog
   assert.equal(untouched[0].explanation, '');
 });
 
-test('three filters and Chinese or package search work together', () => {
+test('application filters and Chinese or package search work together', () => {
   const apps = makeApps(snapshot, infos, catalog);
   assert.equal(filterApps(apps, 'replaced', '').length, 1);
   assert.equal(filterApps(apps, 'all', '').length, 2);
   assert.equal(filterApps(apps, 'all', '地图')[0].package, 'example.original');
   assert.equal(filterApps(apps, 'replaced', '地图').length, 0);
   assert.equal(filterApps(apps, 'all', ' ＥＸＡＭＰＬＥ.REPLACED ')[0].name, '哔哩哔哩');
+});
+
+test('the inactive filter shows only confirmed failures and respects search', () => {
+  const apps = [
+    { package: 'example.failed', name: '未生效示例', managed: true, status: 'inactive' },
+    { package: 'example.active', name: '已生效示例', managed: true, status: 'active' },
+    { package: 'example.unknown', name: '未确认示例', managed: true, status: 'unknown' },
+    { package: 'example.original', name: '未适配示例', managed: false, status: null },
+  ];
+  assert.deepEqual(filterApps(apps, 'inactive', '示例'), [apps[0]]);
+  assert.deepEqual(filterApps(apps, 'inactive', 'example.failed'), [apps[0]]);
+  assert.deepEqual(filterApps(apps, 'inactive', 'example.unknown'), []);
 });
 
 test('a configured replacement that failed remains discoverable with its real status', () => {
